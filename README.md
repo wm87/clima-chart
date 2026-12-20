@@ -12,12 +12,32 @@ manuell zu öffnen, lassen sich Stationen über ihre Lage finden, ihre
 Datenverfügbarkeit prüfen und Temperatur- sowie Niederschlagsreihen gemeinsam
 betrachten.
 
+## Schnellstart
+
+Voraussetzungen: Docker Engine, Docker Compose v2 und Internetzugriff für den
+DWD-Datenabruf sowie die Kartenansicht.
+
+```bash
+git clone https://github.com/wm87/clima-chart.git
+cd clima-chart
+docker compose up --build -d
+```
+
+Anwendung öffnen: <http://localhost:8081>. Der erste Start lädt die benötigten
+DWD-Daten und kann mehrere Minuten dauern.
+
+**Daten jederzeit manuell aktualisieren:**
+
+```bash
+docker compose exec updater /app/update.sh
+```
+
 ## Showcase
 
-![KlimaChart mit Wetterstationen in Mecklenburg-Vorpommern und dem Jahresdiagramm einer ausgewählten Station](docs/assets/screenshot.png)
+![Aktueller Screenshot von KlimaChart mit der Wetterstation Goldberg in Mecklenburg-Vorpommern und Temperatur- sowie Niederschlagsdiagramm](docs/assets/screenshot.png)
 
-*Beispielansicht: Stationskarte, ausgewählte DWD-Station und Jahreswerte für
-Temperatur und Niederschlag.*
+*Aktuelle Anwendungsansicht: DWD-Station Goldberg (Mecklenburg-Vorpommern),
+Stationsmetadaten und Jahresverlauf von Temperatur und Niederschlag.*
 
 Es gibt derzeit keine öffentlich gehostete Live-Demo. Mit dem Schnellstart unten
 lässt sich die Anwendung lokal ausführen.
@@ -100,29 +120,20 @@ Wichtige Endpunkte:
 | `/js/ConvKlimaStat.geojson` | Generierte Stationsgeometrien und Metadaten |
 | `/js/array4DataNames.js` | Generierter Index verfügbarer Stationsdateien |
 
-## Schnellstart mit Docker
+## Docker-Betrieb und Diagnose
 
-### Voraussetzungen
+Beim ersten Start lädt der Updater Stations- und Messdaten herunter und
+erzeugt die Frontend-Indizes. Der Initiallauf kann mehrere Minuten dauern; der
+Webserver startet erst, wenn der Updater-Healthcheck die benötigten
+Stationsdateien erkennt. Für den Abruf ist freier Speicherplatz entsprechend
+der verfügbaren DWD-Dateien erforderlich.
 
-- Docker Engine mit Docker Compose v2
-- Internetzugriff für den ersten DWD-Datenabruf und die Kartenansicht
-- Für den ersten Datenabruf ausreichend freien Speicherplatz; die Datenmenge
-  wächst mit den verfügbaren DWD-Dateien
+Der automatische Abruf läuft täglich um **03:00 Uhr Europe/Berlin**. Ein
+manueller Lauf lässt sich jederzeit mit
+`docker compose exec updater /app/update.sh` starten. Bereits laufende Updates
+werden nicht parallel ausgeführt.
 
-### Start
-
-```bash
-git clone https://github.com/wm87/clima-chart.git
-cd clima-chart
-docker compose up --build -d
-```
-
-Öffne danach <http://localhost:8081>. Beim ersten Start lädt der Updater die
-Stations- und Messdaten herunter und erzeugt die Frontend-Indizes. Dieser
-Initiallauf kann mehrere Minuten dauern. Der Webserver startet erst, wenn der
-Updater-Healthcheck die benötigten Stationsdateien erkennt.
-
-### Betrieb und Diagnose
+### Diagnose und Betrieb
 
 | Aufgabe | Befehl |
 | --- | --- |
@@ -137,10 +148,6 @@ Updater-Healthcheck die benötigten Stationsdateien erkennt.
 `docker compose down` entfernt die Container, nicht aber die lokalen Dateien in
 `data/processed/` und `public/js/`. Diese Verzeichnisse sind Bind-Mounts des
 Hosts.
-
-Der Updater plant die tägliche Aktualisierung für **03:00 Uhr
-Europe/Berlin**. Ein manueller Lauf verwendet dasselbe Update-Skript. Bereits
-laufende Aktualisierungen werden über eine Sperre nicht parallel gestartet.
 
 ## Lokale Frontend-Entwicklung
 
@@ -263,7 +270,7 @@ aktuellen CI.
   und Aktualisierungszeitpunkt der Quelldaten liegen außerhalb der Kontrolle
   dieser Anwendung.
 
-## Quellen, Attribution und Lizenzen
+## Quellen, Attribution und externe Nutzungsbedingungen
 
 ### DWD-Messdaten
 
@@ -282,16 +289,18 @@ aktuellen CI.
 - Attribution und Nutzungsbedingungen der Kartendienste bleiben unabhängig
   von der Softwarelizenz bestehen.
 
-### Programmcode
-
-Der Quellcode dieses Projekts steht unter der **MIT License**. Siehe
-[LICENSE](LICENSE). Diese Lizenz erstreckt sich nicht auf DWD-Daten,
-OpenStreetMap-Inhalte oder die Lizenzbedingungen der eingebundenen
-Drittanbieter-Bibliotheken.
-
 ## Beiträge und Fehlerberichte
 
 Fehlerberichte und Verbesserungsvorschläge können über
 [GitHub Issues](https://github.com/wm87/clima-chart/issues) eingereicht werden.
 Bitte keine Messdaten, Stationsdateien, Zugangsdaten oder andere nicht
 öffentliche Daten an Issues anhängen.
+
+## Lizenz
+
+Der Quellcode dieses Projekts steht unter der **MIT License**. Maßgeblich ist
+die [LICENSE](LICENSE) im Repository. Die MIT-Lizenz gilt ausschließlich für
+den hier veröffentlichten Programmcode und erstreckt sich nicht auf
+DWD-Messdaten, OpenStreetMap-Inhalte, Kartendienste oder die Lizenzen der
+eingebundenen Drittanbieter-Bibliotheken. Für diese Inhalte gelten jeweils
+deren eigene Nutzungsbedingungen und Attributionspflichten.
