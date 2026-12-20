@@ -1,26 +1,192 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-    <meta name="description" content="Interaktive Klimakarte zur Visualisierung von Klimastationen und Wetterdaten." />
-    <meta name="theme-color" content="#1e293b" />
-    <link rel="icon" type="image/svg+xml" href="/images/favicon.svg" />
-    <title>Klimakarte</title>
-    <script type="module" src="/src/main.js"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta
+    name="description"
+    content="Historische DWD-Klimadaten interaktiv auf der Karte erkunden und Jahresverläufe vergleichen."
+  />
+  <meta name="theme-color" content="#f3f6f8" />
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg" />
+  <title>KlimaChart | Klimadaten im Kontext</title>
+  <script type="module" src="/src/main.js"></script>
 </head>
 <body>
+  <div class="app-shell">
+    <header class="app-header">
+      <a class="brand" href="/" aria-label="KlimaChart – Startseite">
+        <span class="brand-symbol" aria-hidden="true">
+          <svg viewBox="0 0 40 40" focusable="false">
+            <path d="M7 29V19h5v10M17 29V12h5v17M27 29V7h5v22" />
+            <path d="M6 33h28" />
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <strong>KlimaChart</strong>
+          <span>KLIMADATEN-EXPLORER</span>
+        </span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Hauptnavigation">
+        <a href="#map-panel">Stationskarte</a>
+        <a href="#container">Jahresverlauf</a>
+      </nav>
+
+      <a
+        class="source-badge"
+        href="https://opendata.dwd.de/"
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Datenquelle: Deutscher Wetterdienst, Open Data"
+      >
+        <span class="source-indicator" aria-hidden="true"></span>
+        <span>
+          <small>DATENQUELLE</small>
+          <strong>DWD Open Data</strong>
+        </span>
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path d="M5 3h8v8M13 3 6 10M11 9v4H3V5h4" />
+        </svg>
+      </a>
+    </header>
+
     <main id="app-wrapper">
-        <div id="map" role="region" aria-label="Interaktive Klimakarte"></div>
-        <section id="container" aria-label="Klimadiagramm">
-            <p id="status" role="status" aria-live="polite">Karte wird vorbereitet...</p>
-            <canvas id="canvas"></canvas>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow">STATIONSBASIERTE KLIMADATEN</p>
+          <h1 id="hero-title">Klima im Wandel.<br /><span>Station für Station.</span></h1>
+          <p class="hero-description">
+            Entdecken Sie historische Jahreswerte deutscher Wetterstationen.
+            Räumlicher Kontext und Temperatur- sowie Niederschlagsverläufe in
+            einer klaren Ansicht.
+          </p>
+        </div>
+        <div class="hero-summary" aria-label="Datensatz: historische jährliche Klimawerte">
+          <span class="summary-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path d="M4 18.5 9.2 13l3.6 3.1L20 7" />
+              <path d="M14.8 7H20v5.2" />
+              <path d="M4 21h16" />
+            </svg>
+          </span>
+          <span class="summary-copy">
+            <small>DATENSATZ</small>
+            <strong>Historische Jahreswerte</strong>
+            <span>Temperatur <i></i> Niederschlag</span>
+          </span>
+        </div>
+      </section>
+
+      <div class="workspace-grid">
+        <section class="surface-panel map-panel" id="map-panel" aria-labelledby="map-heading">
+          <header class="section-heading">
+            <span class="section-index" aria-hidden="true">01</span>
+            <div class="section-heading-copy">
+              <p class="eyebrow">RÄUMLICHE ÜBERSICHT</p>
+              <h2 id="map-heading">Wetterstationen</h2>
+            </div>
+            <span class="section-tag">Deutschland</span>
+          </header>
+          <p class="section-description">
+            Suchen Sie einen Ort oder wählen Sie eine Station direkt auf der Karte.
+          </p>
+          <div id="map" role="region" aria-label="Interaktive Karte deutscher DWD-Klimastationen"></div>
         </section>
-    </main>
-    <noscript>
-        <p style="padding: 1rem; text-align: center; font-family: sans-serif;">
-            Bitte aktiviere JavaScript in deinem Browser, um die interaktive Klimakarte zu nutzen.
+
+        <aside class="surface-panel guide-panel" aria-labelledby="guide-heading">
+          <header class="guide-heading">
+            <p class="eyebrow">SO FUNKTIONIERT'S</p>
+            <h2 id="guide-heading">Vom Standort zur Messreihe</h2>
+            <p>In wenigen Schritten vom räumlichen Überblick zur Zeitreihe.</p>
+          </header>
+
+          <ol class="guide-steps">
+            <li>
+              <span class="step-number">01</span>
+              <div>
+                <strong>Station finden</strong>
+                <p>Nutzen Sie die Suche oder navigieren Sie über die Karte.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-number">02</span>
+              <div>
+                <strong>Datenlage erkennen</strong>
+                <p>Farben und Filter zeigen, wo Messdateien verfügbar sind.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-number">03</span>
+              <div>
+                <strong>Jahreswerte vergleichen</strong>
+                <p>Wählen Sie einen Marker für Temperatur und Niederschlag.</p>
+              </div>
+            </li>
+          </ol>
+
+          <div class="guide-divider">
+            <p class="eyebrow">KARTENLEGENDE</p>
+            <ul class="legend-list">
+              <li><span class="legend-dot legend-dot--available"></span>Messdaten verfügbar</li>
+              <li><span class="legend-dot legend-dot--missing"></span>Keine Messdatei</li>
+              <li><span class="legend-dot legend-dot--selected"></span>Ausgewählte Station</li>
+            </ul>
+          </div>
+
+          <div class="source-note">
+            <span class="source-note-mark" aria-hidden="true">i</span>
+            <p>
+              Jahreswerte aus dem DWD-Datensatz „KL“. Die Darstellung ersetzt
+              keine fachliche Prüfung der Originaldaten.
+            </p>
+          </div>
+        </aside>
+      </div>
+
+      <section class="surface-panel chart-panel" id="container" aria-labelledby="chart-heading">
+        <header class="chart-heading">
+          <div>
+            <p class="eyebrow">ZEITLICHE ENTWICKLUNG</p>
+            <h2 id="chart-heading">Jahresverlauf</h2>
+            <p class="chart-description">
+              Wählen Sie eine Station auf der Karte, um ihre Messreihe zu laden.
+            </p>
+          </div>
+          <span class="chart-unit-badge">JAHRESWERTE <i></i> °C / mm</span>
+        </header>
+        <p id="status" class="status-line" role="status" aria-live="polite">
+          Stationsdaten werden vorbereitet …
         </p>
-    </noscript>
+        <div id="chart-empty-state" class="chart-empty-state" role="status" aria-live="polite">
+          <span class="empty-state-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" focusable="false">
+              <path d="M5 24V9h5v15M13.5 24V5h5v19M22 24v-9h5v9" />
+              <path d="M4 27h24" />
+            </svg>
+          </span>
+          <strong id="chart-empty-title">Noch keine Station ausgewählt</strong>
+          <span id="chart-empty-message">Klicken Sie auf einen Kartenmarker, um den Jahresverlauf zu sehen.</span>
+        </div>
+        <canvas id="canvas" aria-label="Jahresdiagramm für Temperatur und Niederschlag" hidden>
+          Das Diagramm benötigt einen JavaScript-fähigen Browser.
+        </canvas>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>KlimaChart <span class="footer-divider">/</span> Historische DWD-Jahreswerte</span>
+      <span>
+        Kartendaten:
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+          © OpenStreetMap contributors
+        </a>
+      </span>
+    </footer>
+  </div>
+
+  <noscript>
+    <p class="noscript-message">Bitte aktivieren Sie JavaScript, um KlimaChart zu verwenden.</p>
+  </noscript>
 </body>
 </html>

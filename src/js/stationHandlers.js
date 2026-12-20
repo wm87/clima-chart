@@ -1,540 +1,411 @@
-(function () {
-  "use strict";
+import L from "leaflet";
+import { MarkerClusterGroup } from "leaflet.markercluster";
+import { clearChart, renderChart, setStationInfo } from "./chartHandler.js";
+import { normalizeStationId, stationIdFromFilename } from "./climateData.js";
 
-  const DATA_FILE_SUFFIX = ".csv";
-  const MEASUREMENTS_BASE_PATH = "/data/measurements/";
+const DATA_FILE_SUFFIX = ".csv";
+const MEASUREMENTS_BASE_PATH = "/data/measurements/";
 
-  let mapInstance = null;
-  let stationsLayer = null;
-  let allStationFeatures = [];
-  let markerByStationId = new Map();
-  let selectedStationId = null;
-  let onlyWithDataFilter = false;
-  let externalOnStationSelect = null;
+let mapInstance = null;
+let stationsLayer = null;
+let allStationFeatures = [];
+let markerByStationId = new Map();
+let selectedStationId = null;
+let onlyWithDataFilter = false;
+let externalOnStationSelect = null;
+let stationLoadSequence = 0;
+let stationFileById = new Map();
+let stationsWithDataSet = new Set();
+let filterCountEl = null;
+let filterCheckboxEl = null;
+let legendControlInstance = null;
 
-  let stationFileById = new Map();
-  let stationsWithDataSet = new Set();
+function getFeatureStationId(feature) {
+  const properties = feature?.properties ?? {};
+  return normalizeStationId(
+    properties.StationsID ??
+      properties.STATIONS_ID ??
+      properties.station_id ??
+      properties.id
+  );
+}
 
-  let filterCountEl = null;
-  let filterCheckboxEl = null;
-  let legendControlInstance = null;
+function rebuildDataIndex() {
+  stationFileById = new Map();
+  stationsWithDataSet = new Set();
 
-  function normalizeStationId(rawId) {
-    if (rawId === null || rawId === undefined) return "";
-    const digitsOnly = String(rawId).trim().replace(/\D+/g, "");
-    if (!digitsOnly) return "";
-    return digitsOnly.padStart(5, "0");
-  }
+  const filenames = Array.isArray(window.array4DataNames) ? window.array4DataNames : [];
+  for (const filename of filenames) {
+    if (typeof filename !== "string") continue;
+    const trimmed = filename.trim();
+    if (!trimmed.toLowerCase().endsWith(DATA_FILE_SUFFIX)) continue;
 
-  function getFeatureStationId(feature) {
-    const props = (feature && feature.properties) || {};
-    return normalizeStationId(
-      props.StationsID ?? props.STATIONS_ID ?? props.station_id ?? props.id
-    );
-  }
+    const stationId = stationIdFromFilename(trimmed);
+    if (!stationId) continue;
 
-  function extractStationIdFromFilename(filename) {
-    if (typeof filename !== "string") return "";
-    const cleanName = filename.trim();
-    if (!cleanName.toLowerCase().endsWith(DATA_FILE_SUFFIX)) return "";
-
-    const withoutExt = cleanName.slice(0, -DATA_FILE_SUFFIX.length);
-    const parts = withoutExt.split("_");
-    const lastPart = parts[parts.length - 1] || "";
-    return normalizeStationId(lastPart);
-  }
-
-  function rebuildDataIndex() {
-    stationFileById = new Map();
-    stationsWithDataSet = new Set();
-
-    const names = Array.isArray(window.array4DataNames)
-      ? window.array4DataNames
-      : [];
-
-    for (let i = 0; i < names.length; i += 1) {
-      const fileName = names[i];
-      if (typeof fileName !== "string") continue;
-
-      const trimmed = fileName.trim();
-      if (!trimmed.toLowerCase().endsWith(DATA_FILE_SUFFIX)) continue;
-
-      const stationId = extractStationIdFromFilename(trimmed);
-      if (!stationId) continue;
-
-      const existing = stationFileById.get(stationId);
-      if (!existing || trimmed.localeCompare(existing) > 0) {
-        stationFileById.set(stationId, trimmed);
-      }
-      stationsWithDataSet.add(stationId);
+    const existing = stationFileById.get(stationId);
+    if (!existing || trimmed.localeCompare(existing) > 0) {
+      stationFileById.set(stationId, trimmed);
     }
+    stationsWithDataSet.add(stationId);
   }
+}
 
-  function getDataFilenameForStation(rawId) {
-    const normId = normalizeStationId(rawId);
-    if (!normId) return null;
-    return stationFileById.get(normId) || null;
-  }
+function getDataFilenameForStation(rawId) {
+  const stationId = normalizeStationId(rawId);
+  return stationId ? stationFileById.get(stationId) ?? null : null;
+}
 
-  function hasStationData(rawId) {
-    const normId = normalizeStationId(rawId);
-    if (!normId) return false;
-    return stationsWithDataSet.has(normId);
-  }
+function hasStationData(rawId) {
+  const stationId = normalizeStationId(rawId);
+  return stationId ? stationsWithDataSet.has(stationId) : false;
+}
 
-  function getStationStyle(feature) {
-    const stationId = getFeatureStationId(feature);
-    const hasData = hasStationData(stationId);
-    const isSelected = selectedStationId !== null && stationId === selectedStationId;
+function getStationStyle(feature) {
+  const stationId = getFeatureStationId(feature);
+  const hasData = hasStationData(stationId);
+  const isSelected = selectedStationId !== null && stationId === selectedStationId;
 
-    if (isSelected) {
-      return {
-        radius: 8,
-        fillColor: "#1d4ed8",
-        color: "#0f172a",
-        weight: 2.5,
-        opacity: 1,
-        fillOpacity: 0.95
-      };
-    }
-
-    if (hasData) {
-      return {
-        radius: 6,
-        fillColor: "#16a34a",
-        color: "#14532d",
-        weight: 1.5,
-        opacity: 1,
-        fillOpacity: 0.85
-      };
-    }
-
+  if (isSelected) {
     return {
-      radius: 5,
-      fillColor: "#dc2626",
-      color: "#7f1d1d",
-      weight: 1.2,
-      opacity: 0.9,
-      fillOpacity: 0.72
+      radius: 8,
+      fillColor: "#2464a4",
+      color: "#0f172a",
+      weight: 2.5,
+      opacity: 1,
+      fillOpacity: 0.95
     };
   }
 
-  function getStationDivIcon(feature) {
-    const style = getStationStyle(feature);
-    const size = (style.radius || 6) * 2;
-    const borderWidth = style.weight || 1.5;
-
-    return L.divIcon({
-      className: "station-pin-icon",
-      html: `<span style="
-        display:block;
-        width:${size}px;
-        height:${size}px;
-        border-radius:50%;
-        background:${style.fillColor};
-        border:${borderWidth}px solid ${style.color};
-        opacity:${style.fillOpacity ?? 0.9};
-        box-sizing:border-box;
-      "></span>`,
-      iconSize: [size, size],
-      iconAnchor: [size / 2, size / 2],
-      tooltipAnchor: [0, -size / 2]
-    });
+  if (hasData) {
+    return {
+      radius: 6,
+      fillColor: "#17836e",
+      color: "#145b51",
+      weight: 1.5,
+      opacity: 1,
+      fillOpacity: 0.85
+    };
   }
 
-  function applyMarkerVisualState(marker, feature) {
-    if (!marker || !feature) return;
-    if (typeof marker.setIcon === "function") {
-      marker.setIcon(getStationDivIcon(feature));
-    } else if (typeof marker.setStyle === "function") {
-      marker.setStyle(getStationStyle(feature));
-    }
-  }
-
-  function updateFilterCounter() {
-    if (!filterCountEl) return;
-
-    const totalStations = allStationFeatures.length;
-    let stationsWithCsv = 0;
-    let visibleStations = 0;
-
-    for (let i = 0; i < allStationFeatures.length; i += 1) {
-      const feature = allStationFeatures[i];
-      const stationId = getFeatureStationId(feature);
-      const hasData = hasStationData(stationId);
-      if (hasData) stationsWithCsv += 1;
-      if (!onlyWithDataFilter || hasData) visibleStations += 1;
-    }
-
-    filterCountEl.textContent =
-      `(${stationsWithCsv} mit CSV / ${totalStations} gesamt · sichtbar: ${visibleStations})`;
-  }
-
-  function applyStationFilter() {
-    if (!mapInstance || !stationsLayer) {
-      updateFilterCounter();
-      return;
-    }
-
-    stationsLayer.clearLayers();
-
-    const visibleMarkers = [];
-    for (let i = 0; i < allStationFeatures.length; i += 1) {
-      const feature = allStationFeatures[i];
-      const stationId = getFeatureStationId(feature);
-
-      if (onlyWithDataFilter && !hasStationData(stationId)) {
-        continue;
-      }
-
-      const marker = markerByStationId.get(stationId);
-      if (marker) {
-        applyMarkerVisualState(marker, feature);
-        visibleMarkers.push(marker);
-      }
-    }
-
-    if (typeof stationsLayer.addLayers === "function") {
-      stationsLayer.addLayers(visibleMarkers);
-    } else {
-      for (let i = 0; i < visibleMarkers.length; i += 1) {
-        stationsLayer.addLayer(visibleMarkers[i]);
-      }
-    }
-
-    updateFilterCounter();
-  }
-
-  function setActiveStation(rawId) {
-    selectedStationId = normalizeStationId(rawId) || null;
-    if (!stationsLayer) return;
-
-    stationsLayer.eachLayer((layer) => {
-      if (layer && layer.feature) {
-        applyMarkerVisualState(layer, layer.feature);
-      }
-    });
-  }
-
-  function setStatusMessage(msg) {
-    const statusEl = document.getElementById("status");
-    if (statusEl) {
-      statusEl.textContent = msg;
-    }
-  }
-
-  function clearExistingChart(featureProps, message) {
-    if (typeof window.clearChart === "function") {
-      window.clearChart(featureProps, message);
-    } else if (typeof window.showNoData === "function") {
-      window.showNoData(featureProps, message);
-    }
-  }
-
-  async function loadStationChart(stationId, placeName, fileName, featureProps = null) {
-    if (typeof window.setStationInfo === "function" && featureProps) {
-      window.setStationInfo(featureProps);
-    }
-
-    // Nur wenn keine CSV-Datei vorhanden ist, Chart löschen
-    if (!fileName) {
-      const msg = `Keine Messdaten verfügbar – für ${placeName} (${stationId}) liegen keine CSV-Daten vor.`;
-      clearExistingChart(featureProps, msg);
-      setStatusMessage(`${placeName} (${stationId}): Keine CSV-Messdaten vorhanden.`);
-      return;
-    }
-
-    const url = `${MEASUREMENTS_BASE_PATH}${encodeURIComponent(fileName)}`;
-    setStatusMessage(`Lade Messdaten für ${placeName} (${stationId})...`);
-
-    try {
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-      const csvText = await response.text();
-      if (typeof window.renderChart === "function") {
-        window.renderChart(csvText, featureProps);
-      }
-      setStatusMessage(`${placeName} (${stationId}) · ${fileName}`);
-    } catch (err) {
-      // Bei Stationen mit CSV-Datei Chart bei Fehler nicht löschen
-      setStatusMessage(
-        `Fehler beim Laden der CSV-Daten für ${placeName} (${stationId}): ${err.message}`
-      );
-    }
-  }
-
-  function createFilterControl() {
-    const FilterControl = L.Control.extend({
-      options: { position: "topright" },
-
-      onAdd() {
-        const container = L.DomUtil.create(
-          "div",
-          "leaflet-bar leaflet-control dwd-filter-control"
-        );
-        container.style.background = "#ffffff";
-        container.style.padding = "8px 10px";
-        container.style.borderRadius = "6px";
-        container.style.boxShadow = "0 1px 6px rgba(0,0,0,0.2)";
-        container.style.fontFamily = "system-ui, -apple-system, sans-serif";
-        container.style.fontSize = "12px";
-        container.style.lineHeight = "1.4";
-        container.style.color = "#111827";
-
-        const label = L.DomUtil.create("label", "", container);
-        label.style.display = "flex";
-        label.style.alignItems = "center";
-        label.style.gap = "6px";
-        label.style.cursor = "pointer";
-        label.style.margin = "0";
-
-        const checkbox = L.DomUtil.create("input", "", label);
-        checkbox.type = "checkbox";
-        checkbox.checked = onlyWithDataFilter;
-        checkbox.style.margin = "0";
-        checkbox.style.cursor = "pointer";
-        filterCheckboxEl = checkbox;
-
-        const textSpan = L.DomUtil.create("span", "", label);
-        textSpan.textContent = "Nur Stationen mit CSV-Daten";
-        textSpan.style.fontWeight = "600";
-
-        const countSpan = L.DomUtil.create("div", "dwd-filter-count", container);
-        countSpan.style.marginTop = "4px";
-        countSpan.style.fontSize = "11px";
-        countSpan.style.color = "#4b5563";
-        filterCountEl = countSpan;
-
-        L.DomEvent.disableClickPropagation(container);
-        L.DomEvent.disableScrollPropagation(container);
-
-        L.DomEvent.on(checkbox, "change", (ev) => {
-          onlyWithDataFilter = Boolean(ev.target.checked);
-          applyStationFilter();
-        });
-
-        updateFilterCounter();
-        return container;
-      }
-    });
-
-    return new FilterControl();
-  }
-
-  function createLegendControl() {
-    const LegendControl = L.Control.extend({
-      options: { position: "bottomright" },
-
-      onAdd() {
-        const container = L.DomUtil.create(
-          "div",
-          "leaflet-bar leaflet-control dwd-legend-control"
-        );
-        container.style.background = "#ffffff";
-        container.style.padding = "8px 10px";
-        container.style.borderRadius = "6px";
-        container.style.boxShadow = "0 1px 6px rgba(0,0,0,0.2)";
-        container.style.fontFamily = "system-ui, -apple-system, sans-serif";
-        container.style.fontSize = "12px";
-        container.style.lineHeight = "1.45";
-        container.style.color = "#111827";
-
-        const title = L.DomUtil.create("div", "", container);
-        title.textContent = "Legende";
-        title.style.fontWeight = "700";
-        title.style.marginBottom = "4px";
-
-        const items = [
-          { color: "#16a34a", label: "CSV-Messdaten vorhanden" },
-          { color: "#dc2626", label: "Keine CSV-Messdaten" },
-          { color: "#1d4ed8", label: "Ausgewählte Station" }
-        ];
-
-        for (let i = 0; i < items.length; i += 1) {
-          const item = items[i];
-          const row = L.DomUtil.create("div", "", container);
-          row.style.display = "flex";
-          row.style.alignItems = "center";
-          row.style.gap = "7px";
-
-          const swatch = L.DomUtil.create("span", "", row);
-          swatch.style.display = "inline-block";
-          swatch.style.width = "10px";
-          swatch.style.height = "10px";
-          swatch.style.borderRadius = "50%";
-          swatch.style.background = item.color;
-          swatch.style.flexShrink = "0";
-
-          const text = L.DomUtil.create("span", "", row);
-          text.textContent = item.label;
-        }
-
-        L.DomEvent.disableClickPropagation(container);
-        L.DomEvent.disableScrollPropagation(container);
-        return container;
-      }
-    });
-
-    return new LegendControl();
-  }
-
-  function buildStationMarkers(geoJsonData, onStationSelect) {
-    markerByStationId = new Map();
-    allStationFeatures = [];
-
-    const features =
-      geoJsonData && Array.isArray(geoJsonData.features)
-        ? geoJsonData.features
-        : [];
-
-    for (let i = 0; i < features.length; i += 1) {
-      const feature = features[i];
-      if (!feature || !feature.geometry) continue;
-
-      const stationId = getFeatureStationId(feature);
-      if (!stationId) continue;
-
-      allStationFeatures.push(feature);
-
-      const layer = L.geoJSON(feature, {
-        pointToLayer(feat, latlng) {
-          return L.marker(latlng, { icon: getStationDivIcon(feat) });
-        },
-        onEachFeature(feat, featureLayer) {
-          const featProps = feat.properties || {};
-          const placeName =
-            featProps.Ort ||
-            featProps.Stationsname ||
-            featProps.name ||
-            `Station ${stationId}`;
-          const bundesland =
-            featProps.Ort && featProps.Stationsname ? featProps.Stationsname : "";
-          const hoehe = featProps.Hoehe ? `${featProps.Hoehe} m` : "";
-          const dataFile = getDataFilenameForStation(stationId);
-
-          const metaParts = [bundesland, hoehe, dataFile ? "CSV" : null].filter(Boolean);
-          const tooltipText = metaParts.length
-            ? `${placeName} (${stationId}) · ${metaParts.join(" · ")}`
-            : `${placeName} (${stationId})`;
-
-          featureLayer.bindTooltip(tooltipText, { direction: "top" });
-
-          featureLayer.on("click", () => {
-            setActiveStation(stationId);
-            const payload = {
-              stationId,
-              placeName,
-              feature: feat,
-              hasData: Boolean(dataFile),
-              fileName: dataFile
-            };
-            loadStationChart(stationId, placeName, dataFile, featProps);
-            if (typeof onStationSelect === "function") {
-              onStationSelect(payload);
-            }
-          });
-        }
-      });
-
-      const innerMarker = layer.getLayers()[0] || layer;
-      innerMarker.feature = feature;
-      markerByStationId.set(stationId, innerMarker);
-    }
-  }
-
-  function resolveGeoJsonSource(explicitGeoJson) {
-    if (explicitGeoJson && Array.isArray(explicitGeoJson.features)) {
-      return Promise.resolve(explicitGeoJson);
-    }
-
-    const candidates = [
-      window.ConvKlimaStat,
-      window.convKlimaStat,
-      window.geojson,
-      window.stationsGeoJson
-    ];
-
-    for (let i = 0; i < candidates.length; i += 1) {
-      const candidate = candidates[i];
-      if (candidate && Array.isArray(candidate.features)) {
-        return Promise.resolve(candidate);
-      }
-    }
-
-    return fetch("js/ConvKlimaStat.geojson").then((res) => {
-      if (!res.ok) {
-        throw new Error(`GeoJSON HTTP ${res.status}`);
-      }
-      return res.json();
-    });
-  }
-
-  function createStationsLayer() {
-    if (typeof L.markerClusterGroup === "function") {
-      return L.markerClusterGroup({
-        chunkedLoading: true,
-        maxClusterRadius: 50
-      });
-    }
-    return L.layerGroup();
-  }
-
-  function initStationLayer(map, geoJsonData, onStationSelect) {
-    if (!map || typeof L === "undefined") return null;
-
-    mapInstance = map;
-    if (typeof onStationSelect === "function") {
-      externalOnStationSelect = onStationSelect;
-    }
-
-    rebuildDataIndex();
-
-    if (stationsLayer) {
-      mapInstance.removeLayer(stationsLayer);
-    }
-    stationsLayer = createStationsLayer().addTo(mapInstance);
-
-    if (!filterCheckboxEl) {
-      createFilterControl().addTo(mapInstance);
-    }
-
-    if (!legendControlInstance) {
-      legendControlInstance = createLegendControl().addTo(mapInstance);
-    }
-
-    resolveGeoJsonSource(geoJsonData)
-      .then((resolvedGeoJson) => {
-        buildStationMarkers(resolvedGeoJson, externalOnStationSelect);
-        applyStationFilter();
-      })
-      .catch((err) => {
-        setStatusMessage(`Fehler beim Laden der Stations-GeoJSON: ${err.message}`);
-      });
-
-    return stationsLayer;
-  }
-
-  function refreshDataIndex() {
-    rebuildDataIndex();
-    applyStationFilter();
-  }
-
-  window.StationHandlers = {
-    initStationLayer,
-    refreshDataIndex,
-    normalizeStationId,
-    getDataFilenameForStation,
-    hasStationData,
-    getStationStyle,
-    setActiveStation,
-    applyStationFilter
+  return {
+    radius: 5,
+    fillColor: "#c26b58",
+    color: "#7f1d1d",
+    weight: 1.2,
+    opacity: 0.9,
+    fillOpacity: 0.72
   };
+}
 
-  window.addEventListener("DOMContentLoaded", () => {
-    if (window.map && window.StationHandlers && !stationsLayer) {
-      initStationLayer(window.map, null, externalOnStationSelect);
+function getStationDivIcon(feature) {
+  const stationId = getFeatureStationId(feature);
+  const isSelected = selectedStationId !== null && stationId === selectedStationId;
+  const iconClass = isSelected
+    ? "station-pin--selected"
+    : hasStationData(stationId)
+      ? "station-pin--available"
+      : "station-pin--missing";
+  const size = isSelected ? 18 : 13;
+
+  return L.divIcon({
+    className: "station-pin-icon",
+    html: `<span class="station-pin ${iconClass}"></span>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    tooltipAnchor: [0, -size / 2]
+  });
+}
+
+function applyMarkerVisualState(marker, feature) {
+  if (!marker || !feature) return;
+  if (typeof marker.setIcon === "function") {
+    marker.setIcon(getStationDivIcon(feature));
+  } else if (typeof marker.setStyle === "function") {
+    marker.setStyle(getStationStyle(feature));
+  }
+}
+
+function updateFilterCounter() {
+  if (!filterCountEl) return;
+
+  const totalStations = allStationFeatures.length;
+  let stationsWithCsv = 0;
+  let visibleStations = 0;
+
+  for (const feature of allStationFeatures) {
+    const hasData = hasStationData(getFeatureStationId(feature));
+    if (hasData) stationsWithCsv += 1;
+    if (!onlyWithDataFilter || hasData) visibleStations += 1;
+  }
+
+  filterCountEl.textContent =
+    `(${stationsWithCsv} mit CSV / ${totalStations} gesamt · sichtbar: ${visibleStations})`;
+}
+
+function applyStationFilter() {
+  if (!mapInstance || !stationsLayer) {
+    updateFilterCounter();
+    return;
+  }
+
+  stationsLayer.clearLayers();
+  const visibleMarkers = [];
+
+  for (const feature of allStationFeatures) {
+    const stationId = getFeatureStationId(feature);
+    if (onlyWithDataFilter && !hasStationData(stationId)) continue;
+
+    const marker = markerByStationId.get(stationId);
+    if (!marker) continue;
+    applyMarkerVisualState(marker, feature);
+    visibleMarkers.push(marker);
+  }
+
+  if (typeof stationsLayer.addLayers === "function") {
+    stationsLayer.addLayers(visibleMarkers);
+  } else {
+    for (const marker of visibleMarkers) stationsLayer.addLayer(marker);
+  }
+
+  updateFilterCounter();
+}
+
+function setActiveStation(rawId) {
+  selectedStationId = normalizeStationId(rawId) || null;
+  if (!stationsLayer) return;
+
+  stationsLayer.eachLayer((layer) => {
+    if (layer?.feature) applyMarkerVisualState(layer, layer.feature);
+  });
+}
+
+function setStatusMessage(message) {
+  const statusEl = document.getElementById("status");
+  if (statusEl) statusEl.textContent = message;
+}
+
+async function loadStationChart(stationId, placeName, filename, featureProperties) {
+  const requestId = ++stationLoadSequence;
+  setStationInfo(featureProperties);
+
+  if (!filename) {
+    const message = `Keine Messdaten verfügbar – für ${placeName} (${stationId}) liegen keine CSV-Daten vor.`;
+    clearChart(featureProperties, message);
+    setStatusMessage(`${placeName} (${stationId}): Keine CSV-Messdaten vorhanden.`);
+    return;
+  }
+
+  const url = `${MEASUREMENTS_BASE_PATH}${encodeURIComponent(filename)}`;
+  setStatusMessage(`Lade Messdaten für ${placeName} (${stationId}) …`);
+
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+    const csvText = await response.text();
+    if (requestId !== stationLoadSequence) return;
+
+    const hasData = renderChart(csvText, featureProperties);
+    setStatusMessage(
+      hasData
+        ? `${placeName} (${stationId}) · ${filename}`
+        : `Für ${placeName} (${stationId}) enthält die Datei keine auswertbaren Jahreswerte.`
+    );
+  } catch (error) {
+    if (requestId !== stationLoadSequence) return;
+
+    const message = `Die Messdaten für ${placeName} (${stationId}) konnten nicht geladen werden: ${error.message}`;
+    clearChart(featureProperties, message);
+    setStatusMessage(message);
+  }
+}
+
+function createFilterControl() {
+  const FilterControl = L.Control.extend({
+    options: { position: "topright" },
+    onAdd() {
+      const container = L.DomUtil.create(
+        "div",
+        "leaflet-bar leaflet-control dwd-filter-control"
+      );
+      const label = L.DomUtil.create("label", "dwd-filter-label", container);
+      const checkbox = L.DomUtil.create("input", "", label);
+      checkbox.type = "checkbox";
+      checkbox.checked = onlyWithDataFilter;
+      filterCheckboxEl = checkbox;
+
+      const text = L.DomUtil.create("span", "dwd-filter-text", label);
+      text.textContent = "Nur Stationen mit CSV-Daten";
+
+      filterCountEl = L.DomUtil.create("div", "dwd-filter-count", container);
+      L.DomEvent.disableClickPropagation(container);
+      L.DomEvent.disableScrollPropagation(container);
+      L.DomEvent.on(checkbox, "change", (event) => {
+        onlyWithDataFilter = Boolean(event.target.checked);
+        applyStationFilter();
+      });
+
+      updateFilterCounter();
+      return container;
     }
   });
-})();
+
+  return new FilterControl();
+}
+
+function createLegendControl() {
+  const LegendControl = L.Control.extend({
+    options: { position: "bottomright" },
+    onAdd() {
+      const container = L.DomUtil.create(
+        "div",
+        "leaflet-bar leaflet-control dwd-legend-control"
+      );
+      const title = L.DomUtil.create("div", "dwd-legend-title", container);
+      title.textContent = "Kartenlegende";
+
+      const items = [
+        { className: "available", label: "Messdaten verfügbar" },
+        { className: "missing", label: "Keine Messdatei" },
+        { className: "selected", label: "Ausgewählte Station" }
+      ];
+
+      for (const item of items) {
+        const row = L.DomUtil.create("div", "dwd-legend-row", container);
+        const swatch = L.DomUtil.create(
+          "span",
+          `dwd-legend-swatch dwd-legend-swatch--${item.className}`,
+          row
+        );
+        swatch.setAttribute("aria-hidden", "true");
+
+        const text = L.DomUtil.create("span", "dwd-legend-label", row);
+        text.textContent = item.label;
+      }
+
+      L.DomEvent.disableClickPropagation(container);
+      L.DomEvent.disableScrollPropagation(container);
+      return container;
+    }
+  });
+
+  return new LegendControl();
+}
+
+function buildStationMarkers(geoJsonData, onStationSelect) {
+  markerByStationId = new Map();
+  allStationFeatures = [];
+
+  for (const feature of geoJsonData.features) {
+    if (!feature?.geometry) continue;
+
+    const stationId = getFeatureStationId(feature);
+    if (!stationId) continue;
+    allStationFeatures.push(feature);
+
+    const layer = L.geoJSON(feature, {
+      pointToLayer(currentFeature, latlng) {
+        return L.marker(latlng, { icon: getStationDivIcon(currentFeature) });
+      },
+      onEachFeature(currentFeature, featureLayer) {
+        const properties = currentFeature.properties ?? {};
+        const placeName =
+          properties.Ort ??
+          properties.Stationsname ??
+          properties.name ??
+          `Station ${stationId}`;
+        const state = properties.Ort && properties.Stationsname ? properties.Stationsname : "";
+        const height = properties.Hoehe ? `${properties.Hoehe} m` : "";
+        const filename = getDataFilenameForStation(stationId);
+        const details = [state, height, filename ? "CSV" : null].filter(Boolean);
+        const tooltipText = details.length
+          ? `${placeName} (${stationId}) · ${details.join(" · ")}`
+          : `${placeName} (${stationId})`;
+        const tooltip = document.createElement("span");
+        tooltip.textContent = tooltipText;
+        featureLayer.bindTooltip(tooltip, { direction: "top" });
+
+        featureLayer.on("click", () => {
+          setActiveStation(stationId);
+          const selection = {
+            stationId,
+            placeName,
+            feature: currentFeature,
+            hasData: Boolean(filename),
+            fileName: filename
+          };
+          void loadStationChart(stationId, placeName, filename, properties);
+          onStationSelect?.(selection);
+        });
+      }
+    });
+
+    const marker = layer.getLayers()[0] ?? layer;
+    marker.feature = feature;
+    markerByStationId.set(stationId, marker);
+  }
+}
+
+async function resolveGeoJsonSource(explicitGeoJson) {
+  if (explicitGeoJson && Array.isArray(explicitGeoJson.features)) {
+    return explicitGeoJson;
+  }
+
+  const candidates = [
+    window.stationen,
+    window.ConvKlimaStat,
+    window.convKlimaStat,
+    window.geojson,
+    window.stationsGeoJson
+  ];
+  const candidate = candidates.find((source) => Array.isArray(source?.features));
+  if (candidate) return candidate;
+
+  const response = await fetch("/js/ConvKlimaStat.geojson");
+  if (!response.ok) throw new Error(`GeoJSON HTTP ${response.status}`);
+  const data = await response.json();
+  if (!Array.isArray(data?.features)) {
+    throw new TypeError("Die Stations-GeoJSON enthält keine Feature-Liste.");
+  }
+  return data;
+}
+
+function createStationsLayer() {
+  return new MarkerClusterGroup({ chunkedLoading: true, maxClusterRadius: 50 });
+}
+
+async function initStationLayer(map, geoJsonData, onStationSelect) {
+  if (!map) throw new TypeError("A Leaflet map is required to initialize stations.");
+
+  mapInstance = map;
+  externalOnStationSelect = typeof onStationSelect === "function" ? onStationSelect : null;
+  rebuildDataIndex();
+
+  if (stationsLayer) mapInstance.removeLayer(stationsLayer);
+  stationsLayer = createStationsLayer().addTo(mapInstance);
+
+  if (!filterCheckboxEl) createFilterControl().addTo(mapInstance);
+  if (!legendControlInstance) legendControlInstance = createLegendControl().addTo(mapInstance);
+
+  const resolvedGeoJson = await resolveGeoJsonSource(geoJsonData);
+  buildStationMarkers(resolvedGeoJson, externalOnStationSelect);
+  applyStationFilter();
+  return stationsLayer;
+}
+
+function refreshDataIndex() {
+  rebuildDataIndex();
+  applyStationFilter();
+}
+
+export {
+  applyStationFilter,
+  getDataFilenameForStation,
+  getStationStyle,
+  hasStationData,
+  initStationLayer,
+  normalizeStationId,
+  refreshDataIndex,
+  setActiveStation
+};

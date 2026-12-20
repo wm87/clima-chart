@@ -184,7 +184,7 @@ konfiguriert.
 | `npm ci` | Abhängigkeiten exakt aus dem Lockfile installieren |
 | `npm run dev` | Vite-Entwicklungsserver starten |
 | `npm run build` | Produktionsdateien nach `dist/` bauen |
-| `npm test` | Produktionsbuild ausführen |
+| `npm test` | Node-Unit-Tests ausführen und Produktionsbuild erstellen |
 | `npm run preview` | Gebauten Frontend-Stand lokal ausliefern |
 | `make install` | npm-Abhängigkeiten installieren |
 | `make dev` | Vite-Entwicklungsserver starten |
@@ -195,9 +195,10 @@ konfiguriert.
 | `make config` | Aufgelöste Compose-Konfiguration anzeigen |
 | `make test` | Build, Python-/Shell-Syntax, Compose-Konfiguration und Datentracking prüfen |
 
-Die GitHub-Actions-CI führt dieselben Build- und Konfigurationsprüfungen aus.
-Derzeit gibt es keine Browser-End-to-End-Tests; `npm test` ist ein Build-Check
-und kein eigenständiger Unit-Testlauf.
+Die GitHub-Actions-CI führt die Unit-Tests, den Frontend-Build und die
+Konfigurationsprüfungen aus. Die Unit-Tests prüfen die Normalisierung und
+Auswertung der Stations-CSV; automatisierte Browser-End-to-End-Tests sind
+derzeit nicht eingerichtet.
 
 ## Datenhaltung und Aktualisierung
 
@@ -244,7 +245,7 @@ fest.
 
 Der Befehl `make test` prüft:
 
-1. den Vite-Produktionsbuild über `npm test`,
+1. die Node-Unit-Tests und den Vite-Produktionsbuild über `npm test`,
 2. die Python-Syntax des Updaters,
 3. die Bash-Syntax des Update-Skripts,
 4. die Docker-Compose-Konfiguration und

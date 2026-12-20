@@ -11,18 +11,17 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "npm run build"
+    "test": "node --test && npm run build"
   },
   "dependencies": {
     "chart.js": "4.6.3",
-    "font-awesome": "4.7.0",
     "leaflet": "1.9.4",
-    "leaflet-control-geocoder": "2.4.0",
+    "leaflet-control-geocoder": "42.0.0",
     "leaflet-graphicscale": "0.0.4",
     "leaflet-hash": "0.2.1",
-    "leaflet-mouse-position": "1.0.3",
+    "leaflet-mouse-position": "1.2.0",
     "leaflet.fullscreen": "5.3.3",
-    "leaflet.markercluster": "1.5.3"
+    "leaflet.markercluster": "2.0.0"
   },
   "devDependencies": {
     "vite": "8.4.4"
