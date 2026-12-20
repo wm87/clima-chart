@@ -153,6 +153,10 @@ docker compose up --build -d
 npm run dev
 ```
 
+`node_modules/` enthält lokale npm-Installationen und ist in `.gitignore` sowie
+`.dockerignore` ausgeschlossen. Ins Repository gehören stattdessen
+`package.json` und `package-lock.json`.
+
 Der Vite-Entwicklungsserver ist unter <http://localhost:5173> erreichbar.
 Frontend-Build und Vorschau:
 

@@ -26,6 +26,9 @@ test:
 	@if git ls-files data/processed public/js | grep -v '/.gitkeep$$'; then \
 		echo "Runtime measurement and station data must not be tracked"; exit 1; \
 	fi
+	@if git ls-files node_modules | grep -q .; then \
+		echo "node_modules must not be tracked"; exit 1; \
+	fi
 
 config:
 	docker compose config
