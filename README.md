@@ -1,97 +1,169 @@
-# 🌍 Klimakarte
+# KlimaChart
 
-Visualisierung von Klimadaten auf einer interaktiven Karte mit Leaflet, MarkerCluster und Chart.js.
+KlimaChart ist eine containerisierte Webanwendung zur Visualisierung historischer
+Jahreswerte deutscher Wetterstationen des Deutschen Wetterdienstes (DWD).
 
-## 📊 Datenquelle
+Die Karte zeigt Stationen, Datenverfügbarkeit und Temperatur-/Niederschlagsreihen.
+Stationen mit Messdaten werden grün, Stationen ohne Daten rot und die ausgewählte
+Station blau dargestellt.
 
-**Deutscher Wetterdienst (DWD)**  
-Die verwendeten Klimadaten stammen aus dem Open Data Portal des DWD:
+## Features
 
-🔗 [DWD Open Data – Historische Jahreswerte](https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/annual/kl/historical/)
+- Interaktive, responsive Leaflet-Karte
+- Marker-Clustering und Stationenfilter
+- Geocodierung, Vollbild, Maßstab, Mausposition und URL-Hash
+- Temperatur- und Niederschlagsdiagramm mit Chart.js
+- Automatische Datenaktualisierung per Cron
+- Robuste Verarbeitung und Validierung von DWD-Daten
+- Nginx-Endpunkt `/healthz`
+- Docker-Healthchecks und tägliche Datenaktualisierung
+- Mess- und Stationsdaten werden lokal erzeugt und nicht versioniert
 
-- **Inhalt**: Historische Jahreswerte (Temperatur, Niederschlag etc.) von Wetterstationen in Deutschland  
-- **Format**: CSV-Dateien, strukturiert nach Stationen  
-- **Aktualisierung**: Unregelmäßig, abhängig von Datenverfügbarkeit  
-- **Lizenz**: Frei verfügbar unter den Open Data Bedingungen des DWD
+## Vorschau
 
----
+![KlimaChart-Anwendungsansicht](docs/assets/screenshot.png)
 
-## Dependencies
+## Schnellstart
 
-| Bibliothek / Plugin              | CDN-Link                                                                 |
-|----------------------------------|--------------------------------------------------------------------------|
-| Leaflet                          | [Leaflet@1.9.4](https://unpkg.com/leaflet@1.9.4)                          |
-| Leaflet.markercluster            | [MarkerCluster@1.5.3](https://unpkg.com/leaflet.markercluster@1.5.3)     |
-| Leaflet.Control.Geocoder         | [Geocoder](https://unpkg.com/leaflet-control-geocoder)                   |
-| Leaflet.GraphicScale             | [GraphicScale](https://cdn.jsdelivr.net/npm/leaflet-graphicscale)        |
-| Leaflet.MousePosition            | [MousePosition@1.0.3](https://unpkg.com/leaflet-mouse-position@1.0.3)    |
-| Leaflet.ZoomHome                 | [ZoomHome](https://cdn.jsdelivr.net/npm/leaflet.zoomhome)                |
-| Leaflet.Fullscreen               | [Fullscreen](https://cdn.jsdelivr.net/npm/leaflet.fullscreen)            |
-| Leaflet.Hash                     | [Hash](https://cdn.jsdelivr.net/npm/leaflet-hash)                        |
-| Chart.js                         | [Chart.js](https://cdn.jsdelivr.net/npm/chart.js)                        |
-| jQuery                           | [jQuery 3.7.1](https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js) |
-| Font Awesome                     | [Font Awesome 4.7.0](https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css) |
+Voraussetzungen:
 
----
+- Docker Engine mit Docker Compose
+- Optional: mindestens 2 GB freier Arbeitsspeicher
 
-## 📋 Funktionen
-
-- 🗺️ **Interaktive Karte** mit Leaflet  
-- 📍 **Marker-Clustering** für bessere Übersicht  
-- 🔍 **Geocoding** zur Standortsuche  
-- 📊 **Diagramme** mit Chart.js zur Visualisierung von Messwerten  
-- 🎨 **Individuelles Styling** via CSS  
-- 🔄 **Dynamisches Laden von Daten** mit jQuery und AJAX
-
----
-
-## 🖼️ Screenshot
-
-![Klimakarte – Beispielansicht](./screenshot.png "Interaktive Klimakarte mit Leaflet und Diagrammen")
-
-📌 *Beispielansicht der interaktiven Karte mit Marker-Clustering und eingeblendeten Diagrammen.*
-
----
-
-## 🗂️ Projektstruktur
-
-```plaintext
-./
-├── docker-compose.yml
-├── logs
-├── processed
-│   ├── measurements
-│   └── stations
-├── README.MD
-├── screenshot.png
-├── updater
-│   ├── clearStationen.py
-│   ├── createArray4DataNames.py
-│   ├── createGEOJSON.py
-│   ├── Dockerfile
-│   ├── requirements.txt
-│   └── update.sh
-└── web
-    ├── default.conf
-    ├── Dockerfile
-    └── site
-        ├── css
-        │   └── style.css
-        ├── index.html
-        └── js
-            ├── array4DataNames.js
-            ├── chartHandler.js
-            ├── ConvKlimaStat.geojson
-            ├── ConvKlimaStat.js
-            ├── iso8601.min.js
-            ├── mapInit.js
-            └── stationHandlers.js
+```bash
+docker compose up --build -d
 ```
 
-## 📦 Datenquellen & Lizenzhinweise
+Die Anwendung ist danach unter <http://localhost:8081> erreichbar.
 
-Dieses Projekt verwendet meteorologische Geodaten des Deutschen Wetterdienstes (DWD), die unter der Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) bereitgestellt werden.
+Status und Logs:
 
-Quelle: Deutscher Wetterdienst (DWD), https://www.dwd.de  
-Lizenz: Creative Commons Namensnennung 4.0 International (CC BY 4.0)  
-→ Diese Daten sind **nicht** unter der MIT/Apache-2.0-Lizenz dieses Projekts lizenziert.
+```bash
+docker compose ps
+docker compose logs -f updater
+curl http://localhost:8081/healthz
+```
+
+Neuaufbau mit aktuellen Daten:
+
+```bash
+docker compose exec updater /app/update.sh
+```
+
+Komplette Installation stoppen und entfernen:
+
+```bash
+docker compose down
+```
+
+## Daten aktualisieren
+
+Der Updater lädt täglich um 03:00 Uhr Europe/Berlin Daten vom DWD-Open-Data-Server.
+Ein manuelles Update lässt sich jederzeit starten:
+
+```bash
+docker compose exec updater /app/update.sh
+```
+
+Der Prozess:
+
+1. Lädt historische Jahreswerte und Stationsbeschreibung herunter.
+2. Prüft, ob ZIP-Archive und Messdaten vorhanden sind.
+3. Extrahiert und normalisiert CSV-Dateien.
+4. Aktualisiert Stationsliste und GeoJSON.
+5. Erstellt die Dateiliste für das Frontend.
+
+Nicht gültige Koordinaten, fehlende Messwerte und unvollständige CSV-Zeilen werden
+übersprungen beziehungsweise als `k.A.` dargestellt.
+
+## Projektstruktur
+
+```text
+.
+├── docker-compose.yml
+├── package.json             Frontend-Abhängigkeiten und npm-Befehle
+├── package-lock.json        Reproduzierbare npm-Installation
+├── vite.config.js           Entwicklungsserver und Build-Konfiguration
+├── index.html               Vite-Einstiegspunkt
+├── src/                     Anwendungscode und Styles
+├── public/
+│   ├── images/              Favicon und statische Bilder
+│   └── js/                  Vom Updater erzeugte Stationsdaten
+├── docs/assets/             Dokumentationsbilder
+├── data/processed/          Lokale Laufzeitdaten (Git-ignoriert)
+│   ├── measurements/       Persistierte Jahreswerte
+│   └── stations/           Stationsmetadaten
+├── services/updater/
+│   ├── Dockerfile
+│   ├── start.sh            Initialisiert fehlende Daten, startet Cron
+│   ├── update.sh           Download und Cron-Prozess
+│   ├── clearStationen.py   Stationsbeschreibung normalisieren
+│   ├── createGEOJSON.py    GeoJSON erzeugen
+│   └── createArray4DataNames.py
+└── deploy/nginx/
+    ├── Dockerfile
+    └── default.conf         Nginx-Konfiguration
+```
+
+`data/processed/` und die generierten Dateien unter `public/js/` sind lokale
+Laufzeitdaten. Sie sind in `.gitignore` und `.dockerignore` ausgeschlossen. Beim ersten
+Start lädt der Updater die DWD-Daten herunter; auf einem frischen Checkout kann dieser
+Schritt mehrere Minuten dauern.
+
+## Entwicklung
+
+Voraussetzungen: Node.js 24+ und npm. Abhängigkeiten installieren und Vite-Devserver
+starten:
+
+```bash
+npm ci
+npm run dev
+```
+
+Der Devserver ist unter <http://localhost:5173> erreichbar. Die Daten-API wird an den
+lokalen Docker-Webserver auf Port 8081 weitergeleitet; diesen daher für Messdaten
+ebenfalls starten. Für Build und lokale Vorschau:
+
+```bash
+npm run build
+npm run preview
+```
+
+Die Produktionsseite wird mit `npm run build` in `dist` erzeugt. Die Docker-
+Webserver-Image baut diese Seite in einem Node-Build-Stage und liefert ausschließlich
+die statischen Artefakte mit Nginx aus. npm-Abhängigkeiten sind exakt versioniert und
+über `package-lock.json` reproduzierbar installiert.
+
+Updater-Syntax und Compose-Konfiguration prüfen:
+
+```bash
+python3 -m compileall -q services/updater
+bash -n services/updater/update.sh
+docker compose config
+```
+
+## Datenquelle und Attribution
+
+Meteorologische Daten:
+
+- **Quelle:** Deutscher Wetterdienst (DWD)
+- **Datenportal:** <https://opendata.dwd.de/>
+- **Datensatz:** Historische Jahreswerte, Klimastationen
+
+Die DWD-Daten werden unter den Bedingungen des DWD-Open-Data-Angebots bereitgestellt.
+Für konkrete Nachnutzungsrechte ist die jeweilige Metadaten-/Lizenzseite des DWD maßgeblich.
+
+Kartendarstellung:
+
+- OpenStreetMap-Kartenkacheln
+- Leaflet und Leaflet Plugins
+- Chart.js
+
+OpenStreetMap-Inhalte sind der
+[OpenStreetMap Attribution](https://www.openstreetmap.org/copyright) unterworfen.
+
+## Lizenz
+
+Der Quellcode dieses Projekts ist unter der MIT-Lizenz lizenziert (siehe
+[LICENSE](./LICENSE)). Die meteorologischen DWD-Daten sind davon ausgenommen und
+unterliegen den jeweiligen Nutzungsbedingungen des DWD.

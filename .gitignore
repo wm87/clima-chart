@@ -3,9 +3,6 @@ __pycache__/
 *.py[codz]
 *$py.class
 
-# CSV
-*.csv
-
 # C extensions
 *.so
 
@@ -208,3 +205,10 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+node_modules/
+.idea/
+# Generated station indexes
+/public/js/
+# Downloaded and processed DWD data
+/data/processed/*
+!/data/processed/.gitkeep

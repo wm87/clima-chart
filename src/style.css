@@ -1,0 +1,64 @@
+:root {
+	color-scheme: light;
+	font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+	color: #0f172a;
+	background: #e2e8f0;
+}
+
+* { box-sizing: border-box; }
+
+body {
+	max-width: 1200px;
+	min-height: 100vh;
+	margin: 0 auto;
+	padding: 16px;
+	background: #e2e8f0;
+}
+
+#app-wrapper {
+	display: grid;
+	gap: 16px;
+}
+
+#map {
+	height: clamp(360px, 55vh, 620px);
+	border: 1px solid #cbd5e1;
+	border-radius: 10px;
+	overflow: hidden;
+	box-shadow: 0 8px 24px rgb(15 23 42 / 10%);
+}
+
+#container {
+	min-height: 260px;
+	padding: 12px;
+	border: 1px solid #cbd5e1;
+	border-radius: 10px;
+	background: #ffffff;
+	box-shadow: 0 8px 24px rgb(15 23 42 / 8%);
+}
+
+#status {
+	min-height: 20px;
+	margin: 0 0 8px;
+	color: #475569;
+	font-size: 13px;
+}
+
+.leaflet-control-geocoder { max-width: calc(100vw - 80px); }
+.dwd-filter-control, .dwd-legend-control { max-width: calc(100vw - 40px); }
+
+.chart-header-bar,
+.chart-no-data-notice,
+.station-info-bar,
+.span-gaps-toggle { font-family: inherit; }
+
+@media (max-width: 640px) {
+	body { padding: 8px; }
+	#map { height: 54vh; min-height: 320px; }
+	#container { padding: 8px; }
+	.dwd-legend-control { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	* { scroll-behavior: auto !important; }
+}

@@ -1,0 +1,16 @@
+.git
+.idea
+.env
+.env.*
+.github
+.gitignore
+README.md
+Makefile
+node_modules
+dist
+docs
+data/processed
+public/js
+logs
+**/__pycache__
+**/*.py[cod]
