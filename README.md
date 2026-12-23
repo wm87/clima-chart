@@ -4,7 +4,7 @@
 
 # KlimaChart
 
-**Über 100 Jahre Klimadaten deutscher Wetterstationen – auf der Karte entdecken, im Zeitverlauf vergleichen.**
+**Wie stark hat sich Ihr Ort erwärmt? Messwerte von über 1.100 Wetterstationen zeigen es, Jahr für Jahr.**
 
 [![CI](https://github.com/wm87/clima-chart/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wm87/clima-chart/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/wm87/clima-chart/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/wm87/clima-chart/actions/workflows/codeql.yml)
@@ -15,28 +15,29 @@
 
 [Schnellstart](#schnellstart) · [Architektur](docs/architecture.md) · [Mitwirken](CONTRIBUTING.md) · [Änderungen](CHANGELOG.md)
 
-<a href="https://wm87.github.io/clima-chart/#10/53.606/12.103">
-  <img src="docs/assets/dashboard-overview.png" alt="KlimaChart mit der Station Goldberg auf der Karte und ihrem Temperatur- und Niederschlagsverlauf seit 1947" width="820" />
+<a href="https://wm87.github.io/clima-chart/">
+  <img src="docs/assets/dashboard-overview.png" alt="KlimaChart: Klimastreifen für Deutschland seit 1881, Stationskarte und Temperaturverlauf" width="820" />
 </a>
 
 </div>
 
 ## Überblick
 
-Der Deutsche Wetterdienst (DWD) stellt historische Messungen als einzelne Archive je Station bereit. KlimaChart macht daraus eine Anwendung: Station auf der Karte finden, Datenlage erkennen, Temperatur und Niederschlag über Jahrzehnte vergleichen.
+Der Deutsche Wetterdienst (DWD) veröffentlicht historische Messungen als einzelne Archive je Station. KlimaChart macht daraus eine Antwort, die jeder versteht: Ort eingeben und sehen, wie viel wärmer es dort geworden ist.
 
-- **Karte mit allen Stationen:** gruppierte Marker, Filter nach Datenlage, Ortssuche und teilbarer Kartenausschnitt
-- **Direkte Suche:** jede Station über Name oder ID, vollständig mit der Tastatur bedienbar
-- **Ehrliche Zeitreihen:** Jahreswerte auf gleichmäßiger Zeitachse, Messlücken bleiben sichtbar
-- **Barrierefrei gedacht:** Wertetabelle und Textbeschreibung zum Diagramm, automatisch nach WCAG 2.2 AA geprüft
-- **Immer aktuell:** tägliches Update, das nur geänderte DWD-Archive lädt
+- **Auf den ersten Blick:** Klimastreifen für Deutschland seit 1881 und die mittlere Erwärmung als eine Zahl
+- **Für den eigenen Ort:** eine Suche für Ort, Postleitzahl und Station, dazu die nächste Station am eigenen Standort
+- **In Klartext:** Vergleich mit 1961–1990, Klimastreifen und Rekordjahre zu jeder Station
+- **Im Detail:** Jahreswerte, Zehnjahresmittel und Niederschlag, auch als Tabelle und CSV
+- **Zum Weitergeben:** jede Station hat einen eigenen Link
+- **Für alle:** mit Tastatur und Screenreader bedienbar, automatisch nach WCAG 2.2 AA geprüft
 
 <details>
 <summary><strong>Weitere Ansichten</strong></summary>
 
-|                             Jahresverlauf                             |                               Mobil                                |
-| :-------------------------------------------------------------------: | :----------------------------------------------------------------: |
-| ![Jahresdiagramm der Station Goldberg](docs/assets/annual-series.png) | ![Mobile Ansicht von KlimaChart](docs/assets/dashboard-mobile.png) |
+|                                        Jahresverlauf                                         |                               Mobil                                |
+| :------------------------------------------------------------------------------------------: | :----------------------------------------------------------------: |
+| ![Verlauf von Temperatur und Niederschlag am Hohenpeißenberg](docs/assets/annual-series.png) | ![Mobile Ansicht von KlimaChart](docs/assets/dashboard-mobile.png) |
 
 </details>
 
@@ -113,7 +114,8 @@ Beide Container laufen ohne Root-Rechte und mit schreibgeschütztem Dateisystem,
 ## Datenquellen
 
 - **Klimadaten:** [Deutscher Wetterdienst, historische Jahreswerte (KL)](https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/annual/kl/historical/). KlimaChart wählt daraus Temperatur und Niederschlag aus und vereinheitlicht das Format. Es gelten die [Nutzungsbedingungen des DWD](https://opendata.dwd.de/climate_environment/CDC/Terms_of_use.pdf).
-- **Karte und Ortssuche:** [© OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), Ortssuche über [Nominatim](https://operations.osmfoundation.org/policies/nominatim/). Dabei ruft der Browser externe Server auf.
+- **Karte und Ortssuche:** [© OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), Ortssuche über [Nominatim](https://operations.osmfoundation.org/policies/nominatim/). Kartenbilder und eingegebene Orte ruft der Browser direkt dort ab. Der eigene Standort wird nur im Browser ausgewertet und nicht übertragen.
+- **Klimastreifen:** nach einer Idee von [Ed Hawkins](https://showyourstripes.info/), University of Reading.
 
 ## Lizenz
 

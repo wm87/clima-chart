@@ -8,11 +8,14 @@ Alle nennenswerten Änderungen stehen in dieser Datei. Das Format folgt
 
 ### Hinzugefügt
 
+- Startbereich mit Klimastreifen und mittlerer Erwärmung in Deutschland seit 1881
+- Vergleich mit 1961–1990, Klimastreifen und Rekordjahre zu jeder Station
+- Eine Suche für Ort, Postleitzahl und Station sowie „In meiner Nähe“
+- Teilbare Links zu jeder Station mit Vorschaubild, Werte als CSV-Download
 - [Live-Demo](https://wm87.github.io/clima-chart/) auf GitHub Pages mit täglichem Daten-Update
-- Stationssuche nach Name oder ID, auch ohne Karte bedienbar
 - Wertetabelle und Textbeschreibung als Alternative zum Diagramm
-- Zugängliche Namen und Tastaturbedienung für alle Kartenmarker
-- Anzeige des Datenstands; beim ersten Start wartet die Seite auf die Daten
+- Zugängliche Namen und Tastaturbedienung für Karte und Klimastreifen
+- Anzeige des Datenstands; die Seite wartet auf Daten, die gerade erst geladen werden
 - Unit-Tests für Frontend und Updater, Browser-Tests mit WCAG-Prüfung
 - Content-Security-Policy, CodeQL-Analyse und Dependabot
 
@@ -23,14 +26,15 @@ Alle nennenswerten Änderungen stehen in dieser Datei. Das Format folgt
 - `data/processed/catalog.json` ersetzt die drei Dateien in `public/js/`
 - Container laufen ohne Root-Rechte und mit schreibgeschütztem Dateisystem
 - Der Entwicklungsserver ist nur noch lokal erreichbar
+- Temperatur und Niederschlag stehen in getrennten Diagrammen, dazu das Zehnjahresmittel
+- Beim Öffnen ist schon eine Station ausgewählt, die Auswahl steht neben der Karte
 - Kartenlinks behalten ihr Format, Maßstab und Koordinatenanzeige sind neu umgesetzt
-- Kartenwerkzeuge haben einen gemeinsamen Stil, der Filter steht neben der Stationssuche über der Karte
+- Einheitliche Gestaltung mit größerer Schrift; Stationen ohne Messdaten sind zunächst ausgeblendet
 
 ### Behoben
 
 - Fehlende Jahre erscheinen als Lücke, statt die Zeitachse zu verkürzen
 - Der Vollbild-Knopf fehlte auf der Karte
-- Auf Handys verdeckten Suche und Filter Stationen und den Knopf für die Standardansicht
 - Diagrammbeschriftungen waren verzerrt
 - Sicherheits-Header fehlten bei JavaScript-, CSS- und GeoJSON-Dateien
 - Ein im Browser zwischengespeicherter Index verwies auf gelöschte Messdateien
@@ -39,7 +43,7 @@ Alle nennenswerten Änderungen stehen in dieser Datei. Das Format folgt
 ### Entfernt
 
 - Verzeichnisliste unter `/measurements/`
-- Abhängigkeiten `leaflet-graphicscale`, `leaflet-hash` und `leaflet-mouse-position`
+- Abhängigkeiten `leaflet-control-geocoder`, `leaflet-graphicscale`, `leaflet-hash` und `leaflet-mouse-position`
 
 ### Umstieg von 1.x
 
