@@ -260,8 +260,10 @@ main:focus {
   stroke-width: 2.4;
 }
 
+/* Gleicht den Innenabstand des letzten Links aus, damit sein Text bündig endet */
 .primary-nav {
   display: flex;
+  margin-inline-end: -10px;
   gap: clamp(4px, 1.5vw, 18px);
 }
 
@@ -435,11 +437,7 @@ main:focus {
 
 .stripes--hero .stripes-plot {
   height: var(--hero-stripes);
-  border-radius: 0;
-}
-
-.stripes--hero .stripes-plot:focus-visible {
-  outline-offset: -4px;
+  border-radius: var(--radius-card);
 }
 
 .stripes--hero .stripes-plot svg {
@@ -447,8 +445,6 @@ main:focus {
 }
 
 .stripes--hero .stripes-axis {
-  width: min(100% - 2 * clamp(16px, 4vw, 56px), 1360px);
-  margin-inline: auto;
   font-size: 14px;
 }
 
@@ -957,6 +953,7 @@ main:focus {
 
   .primary-nav {
     gap: 0;
+    margin-inline-end: -7px;
   }
 
   .primary-nav a {

@@ -73,6 +73,17 @@ test("zeigt die Erwärmung in Deutschland auf den ersten Blick", async ({ page }
   await expect(stripes).toHaveAttribute("aria-valuetext", /1953: 0,5\s°C wärmer als 1961\S*1990/);
 });
 
+test("richtet die Klimastreifen am übrigen Inhalt aus", async ({ page }) => {
+  for (const width of [1680, 820, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("./");
+    const stripes = await page.locator("#national-stripes .stripes-plot svg").boundingBox();
+    const content = await page.locator("#stationen").boundingBox();
+    expect(stripes?.x).toBe(content?.x);
+    expect(stripes?.width).toBe(content?.width);
+  }
+});
+
 test("ist ohne Eingabe schon mit einer Station gefüllt", async ({ page }) => {
   await page.goto("./");
   await expect(stationName(page)).toHaveText("Hohenpeißenberg");
