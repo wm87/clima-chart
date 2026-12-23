@@ -1,5 +1,5 @@
 import L from "leaflet";
-import { MAP_CENTER, MAP_ZOOM } from "../config.ts";
+import { GERMANY } from "../config.ts";
 import { HOME_ICON } from "./icons.ts";
 
 export class HomeControl extends L.Control {
@@ -10,7 +10,7 @@ export class HomeControl extends L.Control {
     button.setAttribute("aria-label", button.title);
     button.innerHTML = HOME_ICON;
     L.DomEvent.disableClickPropagation(button);
-    button.addEventListener("click", () => map.setView(MAP_CENTER, MAP_ZOOM));
+    button.addEventListener("click", () => map.fitBounds(GERMANY));
     return button;
   }
 }
@@ -29,26 +29,6 @@ export class CoordinatesControl extends L.Control {
     map.on("mouseout", () => {
       container.hidden = true;
     });
-    return container;
-  }
-}
-
-const LEGEND = [
-  ["available", "Messdaten verfügbar"],
-  ["missing", "Keine Messdaten"],
-  ["selected", "Ausgewählte Station"],
-] as const;
-
-export class LegendControl extends L.Control {
-  override onAdd(): HTMLElement {
-    const container = L.DomUtil.create("div", "leaflet-bar leaflet-control dwd-legend-control");
-    L.DomUtil.create("div", "dwd-legend-title", container).textContent = "Kartenlegende";
-    for (const [state, label] of LEGEND) {
-      const row = L.DomUtil.create("div", "dwd-legend-row", container);
-      L.DomUtil.create("span", `dwd-legend-swatch dwd-legend-swatch--${state}`, row);
-      row.append(label);
-    }
-    L.DomEvent.disableClickPropagation(container);
     return container;
   }
 }

@@ -1,8 +1,20 @@
-import { CATALOG_URL, MEASUREMENTS_URL, REQUEST_TIMEOUT_MS } from "../config.ts";
-import { parseCatalog, type Catalog } from "../domain/catalog.ts";
+import {
+  CATALOG_URL,
+  MEASUREMENTS_URL,
+  PLACE_SEARCH_URL,
+  REQUEST_TIMEOUT_MS,
+} from "../config.ts";
+import { isOutdated, parseCatalog, type Catalog } from "../domain/catalog.ts";
+import type { Position } from "../domain/geo.ts";
 import { parseSeries, type YearRecord } from "../domain/series.ts";
 
 export class NotFoundError extends Error {}
+/** Der Updater stellt die Daten gerade erst bereit. */
+export class NotReadyError extends Error {}
+
+export interface Place extends Position {
+  name: string;
+}
 
 async function request(url: string, init: RequestInit = {}): Promise<Response> {
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
@@ -14,11 +26,32 @@ async function request(url: string, init: RequestInit = {}): Promise<Response> {
 }
 
 export async function loadCatalog(): Promise<Catalog> {
-  const response = await request(CATALOG_URL, { cache: "no-cache" });
-  return parseCatalog(await response.json());
+  try {
+    const catalog: unknown = await (await request(CATALOG_URL, { cache: "no-cache" })).json();
+    if (isOutdated(catalog)) throw new NotReadyError();
+    return parseCatalog(catalog);
+  } catch (error) {
+    throw error instanceof NotFoundError ? new NotReadyError() : error;
+  }
 }
 
 export async function loadSeries(file: string, signal: AbortSignal): Promise<YearRecord[]> {
   const response = await request(MEASUREMENTS_URL + encodeURIComponent(file), { signal });
   return parseSeries(await response.text());
+}
+
+/** Sucht einen Ort in Deutschland über Nominatim, den Suchdienst von OpenStreetMap. */
+export async function findPlace(query: string, signal: AbortSignal): Promise<Place | null> {
+  const parameters = new URLSearchParams({
+    q: query,
+    format: "jsonv2",
+    countrycodes: "de",
+    "accept-language": "de",
+    limit: "1",
+  });
+  const response = await request(`${PLACE_SEARCH_URL}?${parameters.toString()}`, { signal });
+  const results = (await response.json()) as { name?: string; lat: string; lon: string }[];
+  const [first] = results;
+  if (!first) return null;
+  return { name: first.name ?? query, lat: Number(first.lat), lon: Number(first.lon) };
 }

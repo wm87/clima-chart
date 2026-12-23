@@ -1,10 +1,10 @@
 import L from "leaflet";
-import { stationLabel, type Station } from "../domain/catalog.ts";
-import { formatCount, formatElevation } from "../ui/format.ts";
+import type { Station } from "../domain/catalog.ts";
+import { formatCount, formatPeriod } from "../ui/format.ts";
 import type { StationCounts } from "../ui/stationFilter.ts";
 import { createClusterGroup, type Cluster } from "./clusterGroup.ts";
 
-const FOCUS_ZOOM = 11;
+const FOCUS_ZOOM = 10;
 
 function clusterIcon(cluster: Cluster): L.DivIcon {
   const count = cluster.getChildCount();
@@ -16,9 +16,8 @@ function clusterIcon(cluster: Cluster): L.DivIcon {
   });
 }
 
-function stationIcon(station: Station, selected: boolean): L.DivIcon {
-  const state = selected ? "selected" : station.file ? "available" : "missing";
-  const size = selected ? 18 : 13;
+function stationIcon(state: "available" | "missing" | "selected"): L.DivIcon {
+  const size = state === "selected" ? 26 : 24;
   return L.divIcon({
     className: "station-pin-icon",
     html: `<span class="station-pin station-pin--${state}"></span>`,
@@ -28,8 +27,8 @@ function stationIcon(station: Station, selected: boolean): L.DivIcon {
 }
 
 function describeStation(station: Station): string {
-  const data = station.file ? "Messdaten verfügbar" : "keine Messdaten";
-  return [stationLabel(station), station.state, formatElevation(station), data].join(" · ");
+  const data = station.period ? `Messungen ${formatPeriod(station.period)}` : "keine Messdaten";
+  return [station.name, station.state, data].join(" · ");
 }
 
 export class StationLayer {
@@ -42,10 +41,12 @@ export class StationLayer {
       `Gruppe mit ${formatCount(cluster.getChildCount())} Stationen vergrößern`,
   });
   readonly #markers = new Map<string, L.Marker>();
+  /** Liegt über den Gruppen, damit die gewählte Station auf jeder Zoomstufe sichtbar ist. */
+  readonly #pin = L.marker([0, 0], { interactive: false, keyboard: false, zIndexOffset: 10_000 });
   readonly #onSelect: (station: Station) => void;
   #stations: readonly Station[] = [];
   #selected: Station | null = null;
-  #onlyWithData = false;
+  #includeMissing = false;
 
   constructor(map: L.Map, onSelect: (station: Station) => void) {
     this.#map = map;
@@ -60,17 +61,19 @@ export class StationLayer {
     return this.#showMarkers();
   }
 
-  showOnlyWithData(onlyWithData: boolean): StationCounts {
-    this.#onlyWithData = onlyWithData;
-    return this.#showMarkers();
+  includeMissing(include: boolean): void {
+    this.#includeMissing = include;
+    this.#showMarkers();
   }
 
   /** Hebt eine Station hervor, ohne den Kartenausschnitt zu ändern. */
   highlight(station: Station): void {
     const previous = this.#selected;
     this.#selected = station;
-    if (previous) this.#refresh(previous);
-    this.#refresh(station);
+    if (previous) this.#updateAccessibility(previous);
+    this.#updateAccessibility(station);
+    this.#pin.setIcon(stationIcon("selected")).setLatLng([station.lat, station.lon]);
+    this.#pin.addTo(this.#map);
   }
 
   /** Holt eine Station in den sichtbaren Kartenausschnitt. */
@@ -80,11 +83,17 @@ export class StationLayer {
   }
 
   #createMarker(station: Station): L.Marker {
-    const description = describeStation(station);
-    const marker = L.marker([station.lat, station.lon], { icon: stationIcon(station, false) });
-    const tooltip = document.createElement("span");
-    tooltip.textContent = description;
-    marker.bindTooltip(tooltip, { direction: "top" });
+    const marker = L.marker([station.lat, station.lon], {
+      icon: stationIcon(station.file ? "available" : "missing"),
+    });
+    marker.bindTooltip(
+      () => {
+        const tooltip = document.createElement("span");
+        tooltip.textContent = describeStation(station);
+        return tooltip;
+      },
+      { direction: "top" },
+    );
     marker.on("add", () => {
       this.#updateAccessibility(station);
     });
@@ -99,11 +108,6 @@ export class StationLayer {
     return marker;
   }
 
-  #refresh(station: Station): void {
-    this.#markers.get(station.id)?.setIcon(stationIcon(station, station === this.#selected));
-    this.#updateAccessibility(station);
-  }
-
   #updateAccessibility(station: Station): void {
     const element = this.#markers.get(station.id)?.getElement();
     element?.setAttribute("aria-label", describeStation(station));
@@ -112,9 +116,9 @@ export class StationLayer {
 
   #showMarkers(): StationCounts {
     const withData = this.#stations.filter((station) => station.file !== null);
-    const visible = this.#onlyWithData ? withData : this.#stations;
+    const visible = this.#includeMissing ? this.#stations : withData;
     this.#cluster.clearLayers();
     this.#cluster.addLayers(visible.flatMap((station) => this.#markers.get(station.id) ?? []));
-    return { total: this.#stations.length, withData: withData.length, visible: visible.length };
+    return { total: this.#stations.length, withData: withData.length };
   }
 }

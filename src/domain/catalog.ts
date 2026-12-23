@@ -7,17 +7,36 @@ export interface Station {
   lon: number;
   /** Name der Messdatei oder `null`, wenn der DWD keine Jahreswerte anbietet. */
   file: string | null;
+  /** Erstes und letztes Jahr der Messdatei. */
+  period: [number, number] | null;
+  /** Deckt Referenzperiode und jüngstes Jahrzehnt ausreichend ab. */
+  comparable: boolean;
+}
+
+export interface Climate {
+  baseline: [number, number];
+  /** Zahl der Stationen, aus denen das Deutschlandmittel entsteht. */
+  stations: number;
+  /** Jahr und Abweichung vom Mittel der Referenzperiode in °C, aufsteigend sortiert. */
+  anomalies: [number, number][];
 }
 
 export interface Catalog {
   generatedAt: Date;
+  climate: Climate;
   stations: Station[];
 }
 
-const SUPPORTED_VERSION = 1;
+const SUPPORTED_VERSION = 2;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+function isPair(value: unknown): value is [number, number] {
+  return (
+    Array.isArray(value) && value.length === 2 && value.every((entry) => typeof entry === "number")
+  );
 }
 
 function isStation(value: unknown): value is Station {
@@ -29,8 +48,25 @@ function isStation(value: unknown): value is Station {
     (value.elevation === null || typeof value.elevation === "number") &&
     typeof value.lat === "number" &&
     typeof value.lon === "number" &&
-    (value.file === null || typeof value.file === "string")
+    (value.file === null || typeof value.file === "string") &&
+    (value.period === null || isPair(value.period)) &&
+    typeof value.comparable === "boolean"
   );
+}
+
+function isClimate(value: unknown): value is Climate {
+  return (
+    isRecord(value) &&
+    isPair(value.baseline) &&
+    typeof value.stations === "number" &&
+    Array.isArray(value.anomalies) &&
+    value.anomalies.every(isPair)
+  );
+}
+
+/** Wahr nach einer Aktualisierung der Anwendung, bis der Updater die Daten erneuert hat. */
+export function isOutdated(input: unknown): boolean {
+  return isRecord(input) && typeof input.version === "number" && input.version < SUPPORTED_VERSION;
 }
 
 /** Prüft den vom Updater erzeugten Katalog, bevor die Anwendung ihn verwendet. */
@@ -39,33 +75,40 @@ export function parseCatalog(input: unknown): Catalog {
     throw new TypeError("Der Datenkatalog hat ein unbekanntes Format.");
   }
   const generatedAt = new Date(String(input.generatedAt));
-  const stations = input.stations;
-  if (Number.isNaN(generatedAt.getTime()) || !Array.isArray(stations)) {
+  const { climate, stations } = input;
+  if (Number.isNaN(generatedAt.getTime()) || !isClimate(climate) || !Array.isArray(stations)) {
     throw new TypeError("Der Datenkatalog ist unvollständig.");
   }
   if (stations.length === 0 || !stations.every(isStation)) {
     throw new TypeError("Der Datenkatalog enthält ungültige Stationen.");
   }
-  return { generatedAt, stations };
+  return { generatedAt, climate, stations };
 }
 
 export function stationLabel(station: Station): string {
   return `${station.name} (${station.id})`;
 }
 
-/** Findet eine Station über Beschriftung, ID oder den Anfang ihres Namens. */
+/** Findet eine ausdrücklich gemeinte Station über Beschriftung oder ID. */
 export function findStation(stations: readonly Station[], query: string): Station | null {
   const needle = query.trim().toLocaleLowerCase("de");
-  if (!needle) return null;
-
-  const id = /^\d{1,5}$/.test(needle) ? needle.padStart(5, "0") : null;
-  const exact = stations.find(
-    (station) => station.id === id || stationLabel(station).toLocaleLowerCase("de") === needle,
+  // Fünfstellige Zahlen sind als Postleitzahl gemeint, kürzere als Stations-ID
+  const id = /^\d{1,4}$/.test(needle) ? needle.padStart(5, "0") : null;
+  return (
+    stations.find(
+      (station) => station.id === id || stationLabel(station).toLocaleLowerCase("de") === needle,
+    ) ?? null
   );
-  if (exact) return exact;
+}
 
-  const matches = stations.filter((station) =>
-    station.name.toLocaleLowerCase("de").startsWith(needle),
+/** Findet Stationen, die genauso heißen wie der gesuchte Ort; vergleichbare zuerst. */
+export function findNamesake(stations: readonly Station[], place: string): Station | null {
+  const needle = place.trim().toLocaleLowerCase("de");
+  const matches = stations.filter((station) => station.name.toLocaleLowerCase("de") === needle);
+  return (
+    matches.find((station) => station.comparable) ??
+    matches.find((station) => station.file !== null) ??
+    matches[0] ??
+    null
   );
-  return matches.find((station) => station.file !== null) ?? matches[0] ?? null;
 }

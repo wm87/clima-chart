@@ -1,79 +1,142 @@
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.Default.css";
-import "leaflet-control-geocoder/dist/Control.Geocoder.css";
 import "leaflet.fullscreen/dist/Control.FullScreen.css";
 import "./style.css";
 
-import { CATALOG_RETRY_MS } from "./config.ts";
-import { loadCatalog, loadSeries, NotFoundError } from "./data/api.ts";
-import { stationLabel, type Catalog, type Station } from "./domain/catalog.ts";
+import { CATALOG_RETRY_MS, DEFAULT_STATION_ID } from "./config.ts";
+import { findPlace, loadCatalog, loadSeries, NotFoundError, NotReadyError } from "./data/api.ts";
+import { findNamesake, findStation, type Catalog, type Station } from "./domain/catalog.ts";
+import { nearestComparable, type Position } from "./domain/geo.ts";
 import { createMap } from "./map/createMap.ts";
 import { StationLayer } from "./map/stationLayer.ts";
+import { stationFromUrl, writeStationToUrl } from "./map/urlState.ts";
+import { ChartPanel } from "./ui/chartPanel.ts";
 import { requireElement } from "./ui/dom.ts";
+import { formatCount, formatDistance } from "./ui/format.ts";
+import { renderHero } from "./ui/hero.ts";
+import { Search } from "./ui/search.ts";
+import { setUpShareButton } from "./ui/share.ts";
+import { StationCard } from "./ui/stationCard.ts";
 import { StationFilter } from "./ui/stationFilter.ts";
-import { StationPanel } from "./ui/stationPanel.ts";
-import { StationSearch } from "./ui/stationSearch.ts";
 
 const dateFormat = new Intl.DateTimeFormat("de-DE", { dateStyle: "long" });
 
-const panel = new StationPanel();
-const map = createMap(requireElement("map", HTMLDivElement));
-const layer = new StationLayer(map, (station) => void select(station));
-const filter = new StationFilter((onlyWithData) => {
-  filter.setCounts(layer.showOnlyWithData(onlyWithData));
-});
-const search = new StationSearch((station) => {
-  layer.reveal(station);
-  void select(station);
+const card = new StationCard();
+const panel = new ChartPanel();
+const status = requireElement("status", HTMLParagraphElement);
+const workspace = requireElement("stationen", HTMLElement);
+const layer = new StationLayer(createMap(requireElement("map", HTMLDivElement)), (station) => {
+  void select(station).then(() => {
+    card.reveal();
+  });
 });
 
+let catalog: Catalog | null = null;
 let pendingSelection: AbortController | null = null;
 
 function errorMessage(error: unknown): string {
   if (error instanceof DOMException && error.name === "TimeoutError") {
     return "Der Server antwortet nicht.";
   }
+  if (error instanceof TypeError && !navigator.onLine)
+    return "Es besteht keine Internetverbindung.";
   return error instanceof Error ? error.message : String(error);
 }
 
+function showProblem(title: string, message: string): void {
+  card.showMessage(message);
+  panel.showMessage(title, message);
+  status.textContent = `${title}. ${message}`;
+}
+
 async function select(station: Station): Promise<void> {
+  if (!catalog) return;
+  const { baseline } = catalog.climate;
   pendingSelection?.abort();
   const selection = new AbortController();
   pendingSelection = selection;
 
-  const label = stationLabel(station);
   layer.highlight(station);
-  panel.showStation(station);
+  card.showStation(station);
+  writeStationToUrl(station.id);
 
   if (station.file === null) {
-    panel.showEmpty(
-      "Keine Messdaten verfügbar",
-      `Für ${label} bietet der DWD keine Jahreswerte an.`,
-    );
-    panel.setStatus(`${label}: keine Messdaten verfügbar.`);
+    showProblem(station.name, "Für diese Station bietet der DWD keine Jahreswerte an.");
     return;
   }
-
-  panel.setStatus(`Messdaten für ${label} werden geladen …`);
   try {
     const records = await loadSeries(station.file, selection.signal);
     if (selection.signal.aborted) return;
     if (records.length === 0) {
-      panel.showEmpty("Keine Jahreswerte", `Die Messdatei von ${label} enthält keine Jahreswerte.`);
-      panel.setStatus(`${label}: keine auswertbaren Jahreswerte.`);
+      showProblem(station.name, "Die Messdatei dieser Station enthält keine Jahreswerte.");
       return;
     }
-    panel.showSeries(station, records);
-    panel.setStatus(`${label}: ${records.length} Jahreswerte geladen.`);
+    card.showSeries(station, records, baseline);
+    panel.showSeries(station, records, baseline);
+    status.textContent = `${station.name}: ${formatCount(records.length)} Jahre geladen.`;
   } catch (error) {
     if (selection.signal.aborted) return;
-    const reason =
+    showProblem(
+      station.name,
       error instanceof NotFoundError
         ? "Die Daten wurden inzwischen aktualisiert. Bitte laden Sie die Seite neu."
-        : errorMessage(error);
-    panel.showEmpty("Messdaten nicht geladen", reason);
-    panel.setStatus(`Die Messdaten für ${label} konnten nicht geladen werden.`);
+        : errorMessage(error),
+    );
   }
+}
+
+/** Zeigt ein Suchergebnis: Karte dorthin bewegen, Station laden und ins Bild holen. */
+async function present(station: Station, message: string): Promise<void> {
+  layer.reveal(station);
+  await select(station);
+  search.setMessage(message);
+  workspace.scrollIntoView();
+}
+
+async function showNearest(position: Position, origin: string): Promise<void> {
+  const nearest = nearestComparable(catalog?.stations ?? [], position);
+  if (!nearest) {
+    search.setMessage("In den Daten gibt es keine vergleichbare Station.");
+    return;
+  }
+  const { station, kilometers } = nearest;
+  await present(
+    station,
+    `Nächste Station mit langer Messreihe zu ${origin}: ${station.name}, ${formatDistance(kilometers)} entfernt.`,
+  );
+}
+
+const search = new Search({
+  onQuery: async (query) => {
+    const stations = catalog?.stations ?? [];
+    const namesake = findNamesake(stations, query);
+    // Ohne Vergleichsdaten hilft eine Station in der Nähe mehr als die gleichnamige
+    const station = findStation(stations, query) ?? (namesake?.comparable ? namesake : null);
+    if (station) {
+      await present(station, `Station ${station.name} wird angezeigt.`);
+      return;
+    }
+    try {
+      const place = await findPlace(query, new AbortController().signal);
+      if (place) await showNearest(place, place.name);
+      else if (namesake) await present(namesake, `Station ${namesake.name} wird angezeigt.`);
+      else search.setMessage(`„${query.trim()}“ wurde in Deutschland nicht gefunden.`);
+    } catch (error) {
+      search.setMessage(`Die Ortssuche ist nicht erreichbar. ${errorMessage(error)}`);
+    }
+  },
+  onPosition: (position) => void showNearest(position, "Ihrem Standort"),
+});
+const filter = new StationFilter((includeMissing) => {
+  layer.includeMissing(includeMissing);
+});
+setUpShareButton((message) => {
+  status.textContent = message;
+});
+
+/** Gibt dem Browser Zeit zum Zeichnen und Reagieren, bevor der nächste Schritt beginnt. */
+function nextTask(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve));
 }
 
 /** Wartet beim allerersten Start, bis der Updater den Katalog bereitstellt. */
@@ -82,29 +145,36 @@ async function waitForCatalog(): Promise<Catalog> {
     try {
       return await loadCatalog();
     } catch (error) {
-      if (!(error instanceof NotFoundError)) throw error;
-      panel.showEmpty(
+      if (!(error instanceof NotReadyError)) throw error;
+      showProblem(
         "Daten werden vorbereitet",
-        "Die Stationsdaten werden erstmalig vom DWD geladen. Die Seite aktualisiert sich von selbst.",
+        "Die Messdaten werden gerade vom DWD geladen. Die Seite aktualisiert sich von selbst.",
       );
-      panel.setStatus("Stationsdaten werden erstmalig geladen …");
       await new Promise((resolve) => setTimeout(resolve, CATALOG_RETRY_MS));
     }
   }
 }
 
 try {
-  const catalog = await waitForCatalog();
-  filter.setCounts(layer.setStations(catalog.stations));
-  search.setStations(catalog.stations);
-  requireElement("data-date", HTMLElement).textContent = dateFormat.format(catalog.generatedAt);
-  panel.showEmpty(
-    "Noch keine Station ausgewählt",
-    "Wählen Sie einen Marker auf der Karte oder suchen Sie eine Station.",
-  );
-  panel.setStatus("Stationsdaten geladen.");
+  catalog = await waitForCatalog();
+  const { climate, generatedAt, stations } = catalog;
+  renderHero(climate);
+  await nextTask();
+  filter.setCounts(layer.setStations(stations));
+  await nextTask();
+  search.setStations(stations);
+  requireElement("data-date", HTMLElement).textContent = dateFormat.format(generatedAt);
+
+  const shared = stationFromUrl(location.search);
+  const initial =
+    stations.find(({ id }) => id === shared) ??
+    stations.find(({ id }) => id === DEFAULT_STATION_ID) ??
+    stations.find(({ comparable, file }) => comparable || file !== null);
+  if (initial) {
+    if (initial.id === shared && !location.hash) layer.reveal(initial);
+    await select(initial);
+  }
 } catch (error) {
   console.error("KlimaChart konnte nicht gestartet werden:", error);
-  panel.showEmpty("Stationsdaten nicht geladen", errorMessage(error));
-  panel.setStatus("Die Stationsdaten konnten nicht geladen werden.");
+  showProblem("Messdaten nicht geladen", errorMessage(error));
 }

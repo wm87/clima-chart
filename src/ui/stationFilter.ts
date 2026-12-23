@@ -4,23 +4,22 @@ import { formatCount } from "./format.ts";
 export interface StationCounts {
   total: number;
   withData: number;
-  visible: number;
 }
 
-/** Filter nach Datenlage samt Anzahl der sichtbaren Stationen. */
+/** Blendet auf Wunsch auch Stationen ohne Messdaten ein. */
 export class StationFilter {
-  readonly #container = requireElement("station-filter", HTMLDivElement);
-  readonly #count = requireElement("station-count", HTMLSpanElement);
+  readonly #count = requireElement("station-count", HTMLElement);
 
-  constructor(onChange: (onlyWithData: boolean) => void) {
-    const checkbox = requireElement("only-with-data", HTMLInputElement);
+  constructor(onChange: (includeMissing: boolean) => void) {
+    const checkbox = requireElement("include-missing", HTMLInputElement);
+    const legend = requireElement("legend-missing", HTMLLIElement);
     checkbox.addEventListener("change", () => {
+      legend.hidden = !checkbox.checked;
       onChange(checkbox.checked);
     });
   }
 
-  setCounts({ total, withData, visible }: StationCounts): void {
-    this.#count.textContent = `${formatCount(visible)} sichtbar · ${formatCount(withData)} von ${formatCount(total)} mit Messdaten`;
-    this.#container.hidden = false;
+  setCounts({ total, withData }: StationCounts): void {
+    this.#count.textContent = `${formatCount(withData)} von ${formatCount(total)} Stationen haben Messdaten.`;
   }
 }

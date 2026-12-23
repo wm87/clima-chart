@@ -4,11 +4,6 @@ export interface YearRecord {
   precipitation: number | null;
 }
 
-export interface Extremes {
-  min: YearRecord;
-  max: YearRecord;
-}
-
 const MISSING_VALUES = new Set(["", "k.a.", "na", "nan", "null"]);
 const DWD_MISSING = -999;
 
@@ -46,13 +41,11 @@ export function fillMissingYears(records: readonly YearRecord[]): YearRecord[] {
   });
 }
 
-export function temperatureExtremes(records: readonly YearRecord[]): Extremes | null {
-  let extremes: Extremes | null = null;
-  for (const record of records) {
-    if (record.temperature === null) continue;
-    extremes ??= { min: record, max: record };
-    if (record.temperature < (extremes.min.temperature ?? Infinity)) extremes.min = record;
-    if (record.temperature > (extremes.max.temperature ?? -Infinity)) extremes.max = record;
-  }
-  return extremes;
+/** Tabelle für den Download, mit Kopfzeile und deutschem Dezimalkomma. */
+export function toCsv(records: readonly YearRecord[]): string {
+  const cell = (value: number | null) => (value === null ? "" : String(value).replace(".", ","));
+  const rows = records.map(({ year, temperature, precipitation }) =>
+    [year, cell(temperature), cell(precipitation)].join(";"),
+  );
+  return ["Jahr;Temperatur in °C;Niederschlag in mm", ...rows, ""].join("\r\n");
 }

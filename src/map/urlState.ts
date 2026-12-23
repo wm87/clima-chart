@@ -1,6 +1,20 @@
 import type { Map as LeafletMap } from "leaflet";
 import { MAP_MAX_ZOOM } from "../config.ts";
 
+const STATION_PARAMETER = "station";
+
+export function stationFromUrl(search: string): string | null {
+  const id = new URLSearchParams(search).get(STATION_PARAMETER);
+  return id !== null && /^\d{5}$/.test(id) ? id : null;
+}
+
+/** Macht die gewählte Station über die Adresszeile teilbar. */
+export function writeStationToUrl(id: string): void {
+  const url = new URL(location.href);
+  url.searchParams.set(STATION_PARAMETER, id);
+  history.replaceState(history.state, "", url);
+}
+
 export interface MapView {
   zoom: number;
   lat: number;

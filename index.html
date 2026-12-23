@@ -3,252 +3,239 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KlimaChart – Wie stark hat sich Ihr Ort erwärmt?</title>
     <meta
       name="description"
-      content="Historische DWD-Klimadaten interaktiv auf der Karte erkunden und Jahresverläufe vergleichen."
+      content="Finden Sie heraus, wie stark es in Ihrer Nähe wärmer geworden ist: Messwerte von über 1.100 Wetterstationen des Deutschen Wetterdienstes, Jahr für Jahr."
     />
     <meta name="theme-color" content="#f3f6f8" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="KlimaChart" />
+    <meta property="og:locale" content="de_DE" />
+    <meta property="og:title" content="Wie stark hat sich Ihr Ort erwärmt?" />
+    <meta
+      property="og:description"
+      content="Messwerte von über 1.100 Wetterstationen zeigen es, Jahr für Jahr."
+    />
+    <meta property="og:image" content="https://wm87.github.io/clima-chart/images/social.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Klimastreifen für Deutschland seit 1881" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/images/favicon.svg" />
-    <title>KlimaChart | Klimadaten im Kontext</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <a class="skip-link" href="#app-wrapper">Zum Inhalt springen</a>
-    <div class="app-shell">
-      <header class="app-header">
-        <a class="brand" href="./">
-          <span class="brand-symbol" aria-hidden="true">
-            <svg viewBox="0 0 40 40" focusable="false">
-              <path d="M7 29V19h5v10M17 29V12h5v17M27 29V7h5v22" />
-              <path d="M6 33h28" />
-            </svg>
-          </span>
-          <span class="brand-copy">
-            <strong>KlimaChart</strong>
-            <span>KLIMADATEN-EXPLORER</span>
-          </span>
-        </a>
+    <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
 
-        <nav class="primary-nav" aria-label="Hauptnavigation">
-          <a href="#map-panel">Stationskarte</a>
-          <a href="#container">Jahresverlauf</a>
-        </nav>
-
-        <a
-          class="source-badge"
-          href="https://opendata.dwd.de/"
-          aria-label="Datenquelle DWD Open Data"
-          target="_blank"
-          rel="noreferrer"
-        >
-          <span class="source-indicator" aria-hidden="true"></span>
-          <span>
-            <small>DATENQUELLE</small>
-            <strong>DWD Open Data</strong>
-          </span>
-          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-            <path d="M5 3h8v8M13 3 6 10M11 9v4H3V5h4" />
+    <header class="app-header shell">
+      <a class="brand" href="./">
+        <span class="brand-symbol" aria-hidden="true">
+          <svg viewBox="0 0 40 40" focusable="false">
+            <path d="M7 29V19h5v10M17 29V12h5v17M27 29V7h5v22" />
+            <path d="M6 33h28" />
           </svg>
-        </a>
-      </header>
+        </span>
+        <strong>KlimaChart</strong>
+      </a>
+      <nav class="primary-nav" aria-label="Hauptnavigation">
+        <a href="#stationen">Karte</a>
+        <a href="#verlauf">Verlauf</a>
+        <a href="#methode">Methode</a>
+      </nav>
+    </header>
 
-      <main id="app-wrapper" tabindex="-1">
-        <section class="hero" aria-labelledby="hero-title">
-          <div class="hero-copy">
-            <p class="eyebrow">STATIONSBASIERTE KLIMADATEN</p>
-            <h1 id="hero-title">Klima im Wandel.<br /><span>Station für Station.</span></h1>
-            <p class="hero-description">
-              Entdecken Sie historische Jahreswerte deutscher Wetterstationen. Räumlicher Kontext
-              und Temperatur- sowie Niederschlagsverläufe in einer klaren Ansicht.
+    <main id="inhalt" tabindex="-1">
+      <section class="hero shell" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow">Klimawandel in Deutschland</p>
+          <h1 id="hero-title">Wie stark hat sich <span>Ihr Ort</span> erwärmt?</h1>
+          <p class="hero-description">
+            Hunderte Wetterstationen messen seit Jahrzehnten, manche seit über 200 Jahren. Geben Sie
+            Ihren Ort ein und sehen Sie, was sich dort verändert hat.
+          </p>
+          <form id="search" class="search" role="search" aria-busy="true">
+            <label for="search-query">Ort, Postleitzahl oder Station</label>
+            <div class="search-row">
+              <input
+                id="search-query"
+                name="q"
+                type="text"
+                list="search-options"
+                placeholder="Zum Beispiel Rostock"
+                autocomplete="off"
+                enterkeyhint="search"
+                required
+              />
+              <datalist id="search-options"></datalist>
+              <button type="submit" class="button button--primary" disabled>Anzeigen</button>
+              <button id="locate" type="button" class="button" disabled>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+                  <circle cx="12" cy="12" r="5" />
+                </svg>
+                In meiner Nähe
+              </button>
+            </div>
+            <p class="search-examples">
+              Oder direkt zu:
+              <button type="button" data-example disabled>Zugspitze</button>
+              <button type="button" data-example disabled>Helgoland</button>
+              <button type="button" data-example disabled>Potsdam</button>
             </p>
-          </div>
-          <div class="hero-summary" aria-label="Datensatz: historische jährliche Klimawerte">
-            <span class="summary-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false">
-                <path d="M4 18.5 9.2 13l3.6 3.1L20 7" />
-                <path d="M14.8 7H20v5.2" />
-                <path d="M4 21h16" />
-              </svg>
-            </span>
-            <span class="summary-copy">
-              <small>DATENSATZ</small>
-              <strong>Historische Jahreswerte</strong>
-              <span>Temperatur <i></i> Niederschlag</span>
-            </span>
-          </div>
-        </section>
-
-        <div class="workspace-grid">
-          <section class="surface-panel map-panel" id="map-panel" aria-labelledby="map-heading">
-            <header class="section-heading">
-              <div class="section-heading-copy">
-                <p class="eyebrow">RÄUMLICHE ÜBERSICHT</p>
-                <h2 id="map-heading">Wetterstationen</h2>
-              </div>
-              <span class="section-tag">Deutschland</span>
-            </header>
-            <p class="section-description">
-              Suchen Sie einen Ort oder wählen Sie eine Station direkt auf der Karte.
-            </p>
-            <div class="map-tools">
-              <form id="station-search" class="station-search" hidden>
-                <label for="station-query">Station suchen</label>
-                <input
-                  id="station-query"
-                  name="station"
-                  type="text"
-                  list="station-options"
-                  placeholder="Name oder ID"
-                  autocomplete="off"
-                  required
-                />
-                <datalist id="station-options"></datalist>
-                <button type="submit">Anzeigen</button>
-              </form>
-              <div id="station-filter" class="station-filter" hidden>
-                <label>
-                  <input id="only-with-data" type="checkbox" />
-                  Nur Stationen mit Messdaten
-                </label>
-                <span id="station-count" class="station-count"></span>
-              </div>
-            </div>
-            <div
-              id="map"
-              role="region"
-              aria-label="Interaktive Karte deutscher DWD-Klimastationen"
-            ></div>
-          </section>
-
-          <aside class="surface-panel guide-panel" aria-labelledby="guide-heading">
-            <header class="guide-heading">
-              <p class="eyebrow">SO FUNKTIONIERT'S</p>
-              <h2 id="guide-heading">Vom Standort zur Messreihe</h2>
-              <p>In wenigen Schritten vom räumlichen Überblick zur Zeitreihe.</p>
-            </header>
-
-            <ol class="guide-steps">
-              <li>
-                <span class="step-number">01</span>
-                <div>
-                  <strong>Station finden</strong>
-                  <p>Nutzen Sie die Suche oder navigieren Sie über die Karte.</p>
-                </div>
-              </li>
-              <li>
-                <span class="step-number">02</span>
-                <div>
-                  <strong>Datenlage erkennen</strong>
-                  <p>Farben und Filter zeigen, wo Messdateien verfügbar sind.</p>
-                </div>
-              </li>
-              <li>
-                <span class="step-number">03</span>
-                <div>
-                  <strong>Jahreswerte vergleichen</strong>
-                  <p>Wählen Sie einen Marker für Temperatur und Niederschlag.</p>
-                </div>
-              </li>
-            </ol>
-
-            <div class="guide-legend">
-              <p class="eyebrow">KARTENLEGENDE</p>
-              <ul class="legend-list">
-                <li><span class="legend-dot legend-dot--available"></span>Messdaten verfügbar</li>
-                <li><span class="legend-dot legend-dot--missing"></span>Keine Messdaten</li>
-                <li><span class="legend-dot legend-dot--selected"></span>Ausgewählte Station</li>
-              </ul>
-            </div>
-
-            <div class="source-note">
-              <span class="source-note-mark" aria-hidden="true">i</span>
-              <p>
-                Quelle: Deutscher Wetterdienst, Datensatz „KL“, für die Darstellung aufbereitet.
-                Ersetzt keine fachliche Prüfung der Originaldaten.
-              </p>
-            </div>
-          </aside>
+            <p id="search-message" class="search-message" role="status"></p>
+          </form>
         </div>
 
-        <section class="surface-panel chart-panel" id="container" aria-labelledby="chart-heading">
-          <header class="chart-heading">
-            <div>
-              <p class="eyebrow">ZEITLICHE ENTWICKLUNG</p>
-              <h2 id="chart-heading">Jahresverlauf</h2>
-              <p class="chart-description">
-                Wählen Sie eine Station auf der Karte, um ihre Messreihe zu laden.
-              </p>
-            </div>
-            <span class="chart-unit-badge">JAHRESWERTE <i></i> °C / mm</span>
-          </header>
-          <p id="status" class="status-line" role="status" aria-live="polite">
-            Stationsdaten werden vorbereitet …
-          </p>
-          <div id="chart-toolbar" class="chart-header-bar" hidden>
-            <div class="station-info-bar">
-              <h3 id="station-name" class="station-info-name"></h3>
-              <dl id="station-info" class="station-info-list"></dl>
-            </div>
-            <button
-              id="span-gaps"
-              class="span-gaps-toggle"
-              type="button"
-              aria-pressed="false"
-              hidden
-            >
-              Messlücken verbinden
+        <div id="national-warming" class="hero-number" aria-hidden="true">
+          <strong id="national-difference">&nbsp;</strong>
+          <p id="national-comparison"></p>
+        </div>
+      </section>
+
+      <figure id="national-stripes" class="stripes stripes--hero"></figure>
+
+      <section id="stationen" class="workspace shell" aria-labelledby="map-heading">
+        <div class="card map-card">
+          <div class="card-heading">
+            <h2 id="map-heading">Alle Stationen auf der Karte</h2>
+            <p>
+              Tippen Sie auf eine Gruppe, um hineinzuzoomen, und auf einen Punkt für die Station.
+            </p>
+          </div>
+          <div id="map" role="region" aria-label="Karte der Wetterstationen"></div>
+          <div class="map-footer">
+            <ul class="legend">
+              <li><span class="legend-dot legend-dot--available"></span>Messdaten vorhanden</li>
+              <li><span class="legend-dot legend-dot--selected"></span>Ausgewählt</li>
+              <li id="legend-missing" hidden>
+                <span class="legend-dot legend-dot--missing"></span>Ohne Messdaten
+              </li>
+            </ul>
+            <label class="checkbox">
+              <input id="include-missing" type="checkbox" />
+              Auch Stationen ohne Messdaten
+            </label>
+          </div>
+        </div>
+
+        <section id="station-card" class="card station-card" aria-labelledby="station-name">
+          <p class="eyebrow">Ausgewählte Station</p>
+          <h2 id="station-name">Messdaten werden geladen …</h2>
+          <p id="station-meta" class="station-meta"></p>
+          <strong id="station-difference" class="station-difference" hidden></strong>
+          <p id="station-insight" class="station-insight"></p>
+          <figure id="station-stripes" class="stripes" hidden></figure>
+          <dl id="station-records" class="records"></dl>
+          <div id="station-actions" class="station-actions" hidden>
+            <a class="button button--primary" href="#verlauf">Verlauf ansehen</a>
+            <button id="share" type="button" class="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 15V4M8 7.5 12 4l4 3.5M6 11H5v9h14v-9h-1" />
+              </svg>
+              Teilen
             </button>
           </div>
-          <div id="chart-empty-state" class="chart-empty-state">
-            <span class="empty-state-icon" aria-hidden="true">
-              <svg viewBox="0 0 32 32" focusable="false">
-                <path d="M5 24V9h5v15M13.5 24V5h5v19M22 24v-9h5v9" />
-                <path d="M4 27h24" />
-              </svg>
-            </span>
-            <strong id="chart-empty-title">Stationsdaten werden geladen</strong>
-            <span id="chart-empty-message">Einen Moment bitte …</span>
-          </div>
-          <div id="chart-frame" class="chart-frame" hidden>
-            <canvas id="canvas" role="img" aria-label="Jahresdiagramm"></canvas>
-          </div>
-          <details id="chart-table" class="chart-table" hidden>
-            <summary>Werte als Tabelle anzeigen</summary>
-            <div
-              class="chart-table-scroll"
-              role="region"
-              aria-labelledby="chart-table-caption"
-              tabindex="0"
-            >
-              <table>
-                <caption id="chart-table-caption"></caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Jahr</th>
-                    <th scope="col">Temperatur</th>
-                    <th scope="col">Niederschlag</th>
-                  </tr>
-                </thead>
-                <tbody id="chart-table-body"></tbody>
-              </table>
-            </div>
-          </details>
         </section>
-      </main>
+      </section>
 
-      <footer class="app-footer">
-        <span
-          >KlimaChart <span class="footer-divider">/</span> Historische DWD-Jahreswerte ·
-          Datenstand: <span id="data-date">–</span></span
-        >
-        <span>
-          Kartendaten:
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-            © OpenStreetMap contributors
-          </a>
-        </span>
-      </footer>
-    </div>
+      <section id="verlauf" class="shell" aria-labelledby="chart-heading">
+        <div class="card chart-card">
+          <div class="card-heading">
+            <p class="eyebrow">Jahr für Jahr</p>
+            <h2 id="chart-heading">Verlauf: <span id="chart-station"></span></h2>
+          </div>
+          <p id="chart-message" class="chart-message" hidden></p>
+          <div id="chart-content" hidden>
+            <div class="chart-title">
+              <h3>Temperatur, Jahresmittel in °C</h3>
+              <label id="span-gaps-label" class="checkbox">
+                <input id="span-gaps" type="checkbox" />
+                Messlücken verbinden
+              </label>
+            </div>
+            <div class="chart-frame chart-frame--temperature">
+              <canvas id="temperature-canvas" role="img" aria-label="Temperaturverlauf"></canvas>
+            </div>
+            <div class="chart-title"><h3>Niederschlag, Jahressumme in mm</h3></div>
+            <div class="chart-frame chart-frame--precipitation">
+              <canvas id="precipitation-canvas" role="img" aria-label="Jahresniederschlag"></canvas>
+            </div>
+            <div class="chart-footer">
+              <details class="chart-table">
+                <summary>Werte als Tabelle</summary>
+                <div
+                  class="chart-table-scroll"
+                  role="region"
+                  aria-labelledby="chart-table-caption"
+                  tabindex="0"
+                >
+                  <table>
+                    <caption id="chart-table-caption"></caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Jahr</th>
+                        <th scope="col">Temperatur</th>
+                        <th scope="col">Niederschlag</th>
+                      </tr>
+                    </thead>
+                    <tbody id="chart-table-body"></tbody>
+                  </table>
+                </div>
+              </details>
+              <button id="download" type="button" class="button">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M12 4v11M8 11.5l4 3.5 4-3.5M5 20h14" />
+                </svg>
+                Als CSV herunterladen
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="methode" class="method shell" aria-labelledby="method-heading">
+        <h2 id="method-heading">Woher die Zahlen kommen</h2>
+        <div class="method-grid">
+          <div>
+            <h3>Gemessen</h3>
+            <p>
+              Alle Werte stammen aus den frei zugänglichen Archiven des
+              <a href="https://opendata.dwd.de/">Deutschen Wetterdienstes</a> und werden täglich
+              abgeglichen. <span id="station-count"></span>
+            </p>
+          </div>
+          <div>
+            <h3>Verglichen</h3>
+            <p>
+              Maßstab ist das Mittel der Jahre 1961 bis 1990, die übliche Referenz für den
+              Klimawandel. Jede Station wird nur mit sich selbst verglichen. Für Deutschland werden
+              die Abweichungen von <span id="national-stations">vielen</span> Stationen gemittelt.
+            </p>
+          </div>
+          <div>
+            <h3>Eingeordnet</h3>
+            <p>
+              Umzüge einer Station, neue Geräte oder dichtere Bebauung können einzelne Reihen
+              beeinflussen. KlimaChart zeigt Messwerte und erstellt keine Prognosen.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <p id="status" class="visually-hidden" role="status"></p>
+
+    <footer class="app-footer shell">
+      <p>Datenstand: <span id="data-date">wird geladen</span></p>
+      <p>
+        Daten: <a href="https://opendata.dwd.de/">Deutscher Wetterdienst</a>, für die Darstellung
+        aufbereitet · Karte und Ortssuche:
+        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Klimastreifen nach
+        einer Idee von <a href="https://showyourstripes.info/">Ed Hawkins</a> ·
+        <a href="https://github.com/wm87/clima-chart">Quellcode</a>
+      </p>
+    </footer>
 
     <noscript>
       <p class="noscript-message">Bitte aktivieren Sie JavaScript, um KlimaChart zu verwenden.</p>

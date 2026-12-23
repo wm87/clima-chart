@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Station } from "../../src/domain/catalog.ts";
-import {
-  fillMissingYears,
-  parseSeries,
-  parseValue,
-  temperatureExtremes,
-} from "../../src/domain/series.ts";
-import { describeSeries, formatElevation, formatValue } from "../../src/ui/format.ts";
+import { fillMissingYears, parseSeries, parseValue, toCsv } from "../../src/domain/series.ts";
 
 test("parses normalized rows, German decimals and missing values", () => {
   assert.deepEqual(parseSeries("00123;1990;1,5;755.2\r\n00123;1991;k.A.;-999\r\n"), [
@@ -46,22 +39,9 @@ test("fills missing years so that the time axis is even", () => {
   assert.deepEqual(fillMissingYears([]), []);
 });
 
-test("describes a series for screen readers", () => {
-  const station: Station = {
-    id: "00001",
-    name: "Aach",
-    state: "Baden-Württemberg",
-    elevation: 1478,
-    lat: 47,
-    lon: 8,
-    file: "a.csv",
-  };
-  const records = parseSeries("1;1990;7.25;600\n1;1991;k.A.;700\n1;1992;9;k.A.\n");
-  assert.equal(temperatureExtremes(records)?.max.year, 1992);
+test("exports values with header and decimal comma", () => {
   assert.equal(
-    describeSeries(station, records),
-    "Jahresdiagramm für Aach, 1990–1992. Jahresmitteltemperatur zwischen 7,3 °C (1990) und 9,0 °C (1992). Alle Werte stehen in der Tabelle darunter.",
+    toCsv(parseSeries("1;1990;7.25;600\n1;1991;k.A.;700.5\n")),
+    "Jahr;Temperatur in °C;Niederschlag in mm\r\n1990;7,25;600\r\n1991;;700,5\r\n",
   );
-  assert.equal(formatElevation(station), "1.478 m ü. NHN");
-  assert.equal(formatValue(null, "mm"), "k. A.");
 });
