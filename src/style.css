@@ -154,15 +154,6 @@ input:focus-visible {
   font-weight: 680;
 }
 
-.leaflet-control-coordinates {
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: rgb(255 255 255 / 90%);
-  color: var(--color-ink);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-
 .app-shell {
   width: min(100%, 1680px);
   margin: 0 auto;
@@ -423,20 +414,6 @@ input:focus-visible {
   gap: 13px;
 }
 
-.section-index {
-  width: 37px;
-  height: 37px;
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  border: 1px solid #deebe8;
-  border-radius: 12px;
-  background: #f0f7f5;
-  color: var(--color-brand);
-  font-size: 12px;
-  font-weight: 800;
-}
-
 .section-heading-copy .eyebrow {
   margin-bottom: 2px;
   font-size: 9px;
@@ -464,7 +441,7 @@ input:focus-visible {
 }
 
 .section-description {
-  margin: 12px 0 15px 50px;
+  margin: 8px 0 15px;
   color: var(--color-muted);
   font-size: 12px;
 }
@@ -507,7 +484,7 @@ input:focus-visible {
 
 .guide-steps {
   display: grid;
-  gap: 18px;
+  gap: 24px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -546,13 +523,15 @@ input:focus-visible {
   line-height: 1.55;
 }
 
-.guide-divider {
-  margin-top: 21px;
-  padding-top: 17px;
+/* Nur auf dem Handy sichtbar, sonst steht die Legende auf der Karte */
+.guide-legend {
+  display: none;
+  margin-top: 17px;
+  padding-top: 15px;
   border-top: 1px solid var(--color-border);
 }
 
-.guide-divider .eyebrow {
+.guide-legend .eyebrow {
   margin-bottom: 11px;
 }
 
@@ -996,12 +975,50 @@ input:focus-visible {
   border-top: 1px solid var(--color-border);
 }
 
-.leaflet-container .leaflet-control-scale-line {
-  border-color: var(--color-muted);
-  background: rgb(255 255 255 / 86%);
+/* Maßstab und Koordinaten: gleiche Fläche wie die Werkzeuge, nur kompakter */
+.leaflet-container .leaflet-control-scale,
+.leaflet-container .leaflet-control-coordinates {
+  margin: 0 0 10px 10px;
+  padding: 6px 10px 7px;
+  border: 1px solid #dce5e9;
+  border-radius: 9px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-control);
   color: var(--color-ink);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.leaflet-container .leaflet-control-coordinates {
+  margin-bottom: 6px;
+}
+
+/* Die Breite entspricht der angegebenen Strecke: Linie mit Endstrichen unter der Zahl */
+.leaflet-container .leaflet-control-scale-line {
+  --scale-color: var(--color-brand-deep);
+  padding: 0 0 8px;
+  border: 0;
+  background:
+    linear-gradient(var(--scale-color), var(--scale-color)) bottom / 100% 2px no-repeat,
+    linear-gradient(var(--scale-color), var(--scale-color)) left bottom / 2px 6px no-repeat,
+    linear-gradient(var(--scale-color), var(--scale-color)) right bottom / 2px 6px no-repeat;
+  color: inherit;
+  line-height: inherit;
+  text-align: center;
   text-shadow: none;
+}
+
+.leaflet-container .leaflet-control-attribution {
+  padding: 2px 8px;
+  border-top-left-radius: 9px;
+  background: rgb(255 255 255 / 90%);
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+.leaflet-container .leaflet-control-attribution a {
+  color: var(--color-brand-deep);
 }
 
 .dwd-legend-control {
@@ -1115,10 +1132,6 @@ input:focus-visible {
     column-gap: 28px;
   }
 
-  .guide-heading {
-    grid-row: span 2;
-  }
-
   .guide-steps {
     grid-column: 2;
     grid-row: 1;
@@ -1128,18 +1141,8 @@ input:focus-visible {
 
   .guide-steps li {
     grid-template-columns: 1fr;
+    align-content: start;
     gap: 6px;
-  }
-
-  .guide-divider {
-    grid-column: 2;
-    grid-row: 2;
-    margin-top: 15px;
-    padding-top: 13px;
-  }
-
-  .legend-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .source-note {
@@ -1283,15 +1286,6 @@ input:focus-visible {
     grid-template-columns: 29px minmax(0, 1fr);
   }
 
-  .guide-divider {
-    margin-top: 17px;
-    padding-top: 15px;
-  }
-
-  .legend-list {
-    grid-template-columns: 1fr;
-  }
-
   .chart-panel {
     padding: 19px 16px 20px;
   }
@@ -1334,6 +1328,15 @@ input:focus-visible {
 
   .dwd-legend-control {
     display: none;
+  }
+
+  .guide-legend {
+    display: block;
+  }
+
+  /* Über der Quellenangabe, die hier fast die ganze Breite braucht */
+  .leaflet-container .leaflet-control-scale {
+    margin-bottom: 32px;
   }
 
   .chart-heading {

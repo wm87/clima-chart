@@ -121,6 +121,10 @@ test("hält die Karte auf schmalen Bildschirmen frei", async ({ page }) => {
   const button = await page.getByRole("button", { name: "Anzeigen", exact: true }).boundingBox();
   expect(button?.y).toBe(input?.y);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+  const scale = await page.locator(".leaflet-control-scale").boundingBox();
+  const attribution = await page.locator(".leaflet-control-attribution").boundingBox();
+  expect((scale?.y ?? 0) + (scale?.height ?? 0)).toBeLessThanOrEqual(attribution?.y ?? 0);
 });
 
 test("benennt Stationsgruppen und Ortssuche für Screenreader auf Deutsch", async ({ page }) => {
@@ -176,6 +180,14 @@ test("hält lange Treffer der Ortssuche im Suchfeld", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(control.getByRole("option")).toHaveCount(2);
   expect((await control.boundingBox())?.width).toBe(before?.width);
+});
+
+test("zeigt auf jedem Gerät genau eine Kartenlegende", async ({ page }) => {
+  await page.goto("./");
+  for (const width of [1280, 768, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.getByText("Kartenlegende").filter({ visible: true })).toHaveCount(1);
+  }
 });
 
 test("bietet alle Kartenwerkzeuge an", async ({ page }) => {
