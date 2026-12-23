@@ -88,10 +88,10 @@
               </div>
               <span class="section-tag">Deutschland</span>
             </header>
-            <div id="map-tools" class="map-intro">
-              <p class="section-description">
-                Suchen Sie einen Ort oder wählen Sie eine Station direkt auf der Karte.
-              </p>
+            <p class="section-description">
+              Suchen Sie einen Ort oder wählen Sie eine Station direkt auf der Karte.
+            </p>
+            <div class="map-tools">
               <form id="station-search" class="station-search" hidden>
                 <label for="station-query">Station suchen</label>
                 <input
@@ -106,6 +106,13 @@
                 <datalist id="station-options"></datalist>
                 <button type="submit">Anzeigen</button>
               </form>
+              <div id="station-filter" class="station-filter" hidden>
+                <label>
+                  <input id="only-with-data" type="checkbox" />
+                  Nur Stationen mit Messdaten
+                </label>
+                <span id="station-count" class="station-count"></span>
+              </div>
             </div>
             <div
               id="map"

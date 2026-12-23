@@ -24,6 +24,7 @@ Alle nennenswerten Änderungen stehen in dieser Datei. Das Format folgt
 - Container laufen ohne Root-Rechte und mit schreibgeschütztem Dateisystem
 - Der Entwicklungsserver ist nur noch lokal erreichbar
 - Kartenlinks behalten ihr Format, Maßstab und Koordinatenanzeige sind neu umgesetzt
+- Kartenwerkzeuge haben einen gemeinsamen Stil, der Filter steht neben der Stationssuche über der Karte
 
 ### Behoben
 

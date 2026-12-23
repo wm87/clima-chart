@@ -86,12 +86,39 @@ input:focus-visible {
   transform: none;
 }
 
-.map-intro {
+.map-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 20px;
+  gap: 12px 24px;
+  margin-bottom: 14px;
+}
+
+.station-filter {
+  font-size: 12px;
+}
+
+.station-filter label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 680;
+}
+
+.station-filter input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-brand);
+  cursor: pointer;
+}
+
+.station-count {
+  color: var(--color-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 
 .station-search {
@@ -99,7 +126,6 @@ input:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 14px;
   font-size: 12px;
 }
 
@@ -860,20 +886,66 @@ input:focus-visible {
   font-family: inherit;
 }
 
-.leaflet-control-home {
-  width: 40px !important;
-  height: 40px !important;
-  display: grid !important;
-  place-items: center;
-  border: 1px solid #dce5e9 !important;
-  border-radius: 11px !important;
-  background: #ffffff !important;
-  color: var(--color-brand-deep);
-  cursor: pointer;
+/* Kartenwerkzeuge: eine gemeinsame Oberfläche statt der Leaflet-Standardstile */
+.leaflet-container .leaflet-bar,
+.leaflet-container .leaflet-control-geocoder {
+  overflow: hidden;
+  border: 1px solid #dce5e9;
+  border-radius: 11px;
+  background: var(--color-surface);
   box-shadow: var(--shadow-control);
+  color: var(--color-ink);
 }
 
-.leaflet-control-home svg {
+.leaflet-container .leaflet-bar a,
+.leaflet-container .leaflet-control-home,
+.leaflet-container .leaflet-control-geocoder-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 0;
+  background: var(--color-surface);
+  color: var(--color-brand-deep);
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+
+.leaflet-container .leaflet-control-home {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 11px;
+}
+
+.leaflet-container .leaflet-bar a:not(:last-child) {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.leaflet-container .leaflet-bar a:hover,
+.leaflet-container .leaflet-control-home:hover,
+.leaflet-container .leaflet-control-geocoder-icon:hover {
+  background: var(--color-brand-soft);
+}
+
+.leaflet-container .leaflet-bar a.leaflet-disabled {
+  background: var(--color-surface);
+  color: #a9b7c0;
+  cursor: default;
+}
+
+.leaflet-container .leaflet-bar a:focus-visible,
+.leaflet-container .leaflet-control-home:focus-visible,
+.leaflet-container .leaflet-control-geocoder-icon:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Den Fokus zeigt das ganze Suchfeld an */
+.leaflet-container .leaflet-control-geocoder-form input:focus-visible {
+  outline: none;
+}
+
+.map-icon {
   width: 18px;
   height: 18px;
   fill: none;
@@ -883,73 +955,60 @@ input:focus-visible {
   stroke-width: 1.8;
 }
 
-.leaflet-control-geocoder {
-  overflow: hidden;
-  border: 1px solid #dce5e9 !important;
-  border-radius: 11px !important;
-  background: #ffffff;
-  box-shadow: var(--shadow-control) !important;
+.map-icon--exit,
+.leaflet-fullscreen-on .map-icon--enter {
+  display: none;
 }
 
-.leaflet-control-geocoder-form input {
-  min-width: 190px;
-  height: 40px;
-  padding: 0 12px;
-  border: 0 !important;
+.leaflet-fullscreen-on .map-icon--exit {
+  display: block;
+}
+
+/* Bleibt in einer Zeile mit dem Eingabefeld */
+.leaflet-container .leaflet-control-geocoder-icon {
+  display: inline-grid;
+  vertical-align: middle;
+}
+
+.leaflet-control-geocoder-icon::before {
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-linecap='round' stroke-width='1.8'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 4.5 4.5'/%3E%3C/svg%3E")
+    center / 18px no-repeat;
+}
+
+.leaflet-container .leaflet-control-geocoder {
+  --search-input-width: 200px;
+}
+
+.leaflet-container .leaflet-control-geocoder:has(input:focus-visible) {
+  outline: 3px solid rgb(19 123 114 / 42%);
+}
+
+.leaflet-container .leaflet-control-geocoder-form input {
+  width: var(--search-input-width);
+  height: 38px;
+  padding: 0 12px 0 2px;
   color: var(--color-ink);
-  font-family: inherit;
   font-size: 12px;
 }
 
-.leaflet-control-geocoder-icon {
-  width: 40px !important;
-  height: 40px !important;
-  background-color: #ffffff !important;
+.leaflet-container .leaflet-control-geocoder-alternatives {
+  width: calc(38px + var(--search-input-width));
+  border-top: 1px solid var(--color-border);
 }
 
-.dwd-filter-control,
-.dwd-legend-control {
-  border: 1px solid #dce5e9 !important;
-  border-radius: 11px !important;
-  background: rgb(255 255 255 / 96%) !important;
-  box-shadow: var(--shadow-control) !important;
-  color: #294354 !important;
-  font-family: inherit !important;
-  font-size: 11px !important;
-}
-
-.dwd-filter-control {
-  min-width: 220px;
-  padding: 11px 13px !important;
-}
-
-.dwd-filter-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  cursor: pointer;
-  font-weight: 680;
-}
-
-.dwd-filter-label input {
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  accent-color: var(--color-brand);
-  cursor: pointer;
-}
-
-.dwd-filter-count {
-  margin-top: 5px;
-  color: var(--color-muted) !important;
-  font-size: 10px !important;
+.leaflet-container .leaflet-control-scale-line {
+  border-color: var(--color-muted);
+  background: rgb(255 255 255 / 86%);
+  color: var(--color-ink);
+  font-size: 11px;
+  text-shadow: none;
 }
 
 .dwd-legend-control {
-  min-width: 180px;
-  padding: 11px 13px !important;
-  line-height: 1.55 !important;
+  width: 178px;
+  padding: 11px 13px;
+  font-size: 11px;
+  line-height: 1.55;
 }
 
 .dwd-legend-title {
@@ -1162,20 +1221,10 @@ input:focus-visible {
     border-radius: 12px;
   }
 
-  .map-intro {
-    gap: 12px;
-    margin-bottom: 14px;
-  }
-
-  .map-intro .section-description {
-    margin-bottom: 0;
-  }
-
   .station-search {
     width: 100%;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    margin: 0;
   }
 
   .station-search label {
@@ -1194,32 +1243,26 @@ input:focus-visible {
     font-size: 14px;
   }
 
-  .map-intro .dwd-filter-control {
-    width: 100%;
-    padding: 0 !important;
-    border: 0 !important;
-    box-shadow: none !important;
-    font-size: 13px !important;
+  .station-filter {
+    font-size: 13px;
   }
 
-  .map-intro .dwd-filter-label {
+  .station-filter label {
     min-height: 32px;
   }
 
-  .map-intro .dwd-filter-label input {
+  .station-filter input {
     width: 20px;
     height: 20px;
   }
 
-  .map-intro .dwd-filter-count {
-    margin-top: 0;
-    font-size: 12px !important;
+  .station-count {
+    font-size: 12px;
   }
 
   /* Lässt links Platz für die Standardansicht */
-  .leaflet-control-geocoder-form input {
-    width: clamp(125px, calc(100vw - 205px), 230px);
-    min-width: 0;
+  .leaflet-container .leaflet-control-geocoder {
+    --search-input-width: clamp(120px, calc(100vw - 205px), 200px);
   }
 
   .guide-panel {

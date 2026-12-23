@@ -113,18 +113,14 @@ test("hält die Karte auf schmalen Bildschirmen frei", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("./");
   const filter = page.getByRole("checkbox", { name: "Nur Stationen mit Messdaten" });
-  const map = page.locator("#map");
   await filter.check();
-  await expect(map.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.locator("#map").getByRole("checkbox")).toHaveCount(0);
   await page.getByRole("button", { name: "Standardansicht (Deutschland)" }).click({ trial: true });
 
   const input = await page.getByRole("combobox", { name: "Station suchen" }).boundingBox();
   const button = await page.getByRole("button", { name: "Anzeigen", exact: true }).boundingBox();
   expect(button?.y).toBe(input?.y);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-
-  await page.setViewportSize({ width: 1100, height: 800 });
-  await expect(map.getByRole("checkbox")).toBeChecked();
 });
 
 test("benennt Stationsgruppen und Ortssuche für Screenreader auf Deutsch", async ({ page }) => {
@@ -139,6 +135,47 @@ test("benennt Stationsgruppen und Ortssuche für Screenreader auf Deutsch", asyn
   await group.focus();
   await page.keyboard.press("Enter");
   await expect(group).toBeHidden();
+});
+
+test("zeigt die Kartenwerkzeuge in einheitlicher Breite und Flucht", async ({ page }) => {
+  await page.goto("./");
+  const boxes = await page
+    .locator("#map .leaflet-top.leaflet-left .leaflet-control")
+    .evaluateAll((controls) =>
+      controls.map((control) => {
+        const { left, width } = control.getBoundingClientRect();
+        return { left, width };
+      }),
+    );
+  expect(boxes).toHaveLength(3);
+  expect(new Set(boxes.map(({ left, width }) => `${left}/${width}`)).size).toBe(1);
+
+  const home = await page.locator(".leaflet-control-home").boundingBox();
+  const search = await page.locator(".leaflet-control-geocoder").boundingBox();
+  expect(search?.y).toBe(home?.y);
+  expect(search?.height).toBe(home?.height);
+});
+
+test("hält lange Treffer der Ortssuche im Suchfeld", async ({ page }) => {
+  await page.route("https://nominatim.openstreetmap.org/**", (route) =>
+    route.fulfill({
+      json: ["Rostock", "Rostock im sehr langen Landkreis"].map((name, index) => ({
+        place_id: index,
+        display_name: `${name}, Mecklenburg-Vorpommern, Deutschland`,
+        lat: "54.09",
+        lon: "12.10",
+        boundingbox: ["54.0", "54.2", "12.0", "12.3"],
+        address: {},
+      })),
+    }),
+  );
+  await page.goto("./");
+  const control = page.locator(".leaflet-control-geocoder");
+  const before = await control.boundingBox();
+  await page.getByRole("combobox", { name: "Ort oder Adresse", exact: true }).fill("Rostock");
+  await page.keyboard.press("Enter");
+  await expect(control.getByRole("option")).toHaveCount(2);
+  expect((await control.boundingBox())?.width).toBe(before?.width);
 });
 
 test("bietet alle Kartenwerkzeuge an", async ({ page }) => {

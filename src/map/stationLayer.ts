@@ -1,8 +1,8 @@
 import L from "leaflet";
 import { stationLabel, type Station } from "../domain/catalog.ts";
 import { formatCount, formatElevation } from "../ui/format.ts";
+import type { StationCounts } from "../ui/stationFilter.ts";
 import { createClusterGroup, type Cluster } from "./clusterGroup.ts";
-import { FilterControl } from "./controls.ts";
 
 const FOCUS_ZOOM = 11;
 
@@ -42,28 +42,27 @@ export class StationLayer {
       `Gruppe mit ${formatCount(cluster.getChildCount())} Stationen vergrößern`,
   });
   readonly #markers = new Map<string, L.Marker>();
-  readonly #filter: FilterControl;
   readonly #onSelect: (station: Station) => void;
   #stations: readonly Station[] = [];
   #selected: Station | null = null;
   #onlyWithData = false;
 
-  constructor(map: L.Map, filterArea: HTMLElement, onSelect: (station: Station) => void) {
+  constructor(map: L.Map, onSelect: (station: Station) => void) {
     this.#map = map;
     this.#onSelect = onSelect;
     map.addLayer(this.#cluster);
-    this.#filter = new FilterControl((onlyWithData) => {
-      this.#onlyWithData = onlyWithData;
-      this.#showMarkers();
-    });
-    this.#filter.place(map, filterArea);
   }
 
-  setStations(stations: readonly Station[]): void {
+  setStations(stations: readonly Station[]): StationCounts {
     this.#stations = stations;
     this.#markers.clear();
     for (const station of stations) this.#markers.set(station.id, this.#createMarker(station));
-    this.#showMarkers();
+    return this.#showMarkers();
+  }
+
+  showOnlyWithData(onlyWithData: boolean): StationCounts {
+    this.#onlyWithData = onlyWithData;
+    return this.#showMarkers();
   }
 
   /** Hebt eine Station hervor, ohne den Kartenausschnitt zu ändern. */
@@ -111,15 +110,11 @@ export class StationLayer {
     element?.setAttribute("aria-pressed", String(station === this.#selected));
   }
 
-  #showMarkers(): void {
+  #showMarkers(): StationCounts {
     const withData = this.#stations.filter((station) => station.file !== null);
     const visible = this.#onlyWithData ? withData : this.#stations;
     this.#cluster.clearLayers();
     this.#cluster.addLayers(visible.flatMap((station) => this.#markers.get(station.id) ?? []));
-    this.#filter.setCounts({
-      total: this.#stations.length,
-      withData: withData.length,
-      visible: visible.length,
-    });
+    return { total: this.#stations.length, withData: withData.length, visible: visible.length };
   }
 }

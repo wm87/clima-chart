@@ -10,6 +10,7 @@ import { stationLabel, type Catalog, type Station } from "./domain/catalog.ts";
 import { createMap } from "./map/createMap.ts";
 import { StationLayer } from "./map/stationLayer.ts";
 import { requireElement } from "./ui/dom.ts";
+import { StationFilter } from "./ui/stationFilter.ts";
 import { StationPanel } from "./ui/stationPanel.ts";
 import { StationSearch } from "./ui/stationSearch.ts";
 
@@ -17,11 +18,10 @@ const dateFormat = new Intl.DateTimeFormat("de-DE", { dateStyle: "long" });
 
 const panel = new StationPanel();
 const map = createMap(requireElement("map", HTMLDivElement));
-const layer = new StationLayer(
-  map,
-  requireElement("map-tools", HTMLDivElement),
-  (station) => void select(station),
-);
+const layer = new StationLayer(map, (station) => void select(station));
+const filter = new StationFilter((onlyWithData) => {
+  filter.setCounts(layer.showOnlyWithData(onlyWithData));
+});
 const search = new StationSearch((station) => {
   layer.reveal(station);
   void select(station);
@@ -95,7 +95,7 @@ async function waitForCatalog(): Promise<Catalog> {
 
 try {
   const catalog = await waitForCatalog();
-  layer.setStations(catalog.stations);
+  filter.setCounts(layer.setStations(catalog.stations));
   search.setStations(catalog.stations);
   requireElement("data-date", HTMLElement).textContent = dateFormat.format(catalog.generatedAt);
   panel.showEmpty(
