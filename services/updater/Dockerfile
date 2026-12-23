@@ -1,16 +1,18 @@
-FROM python:3.13-alpine
+# syntax=docker/dockerfile:1
+FROM python:3.15-alpine
 
-WORKDIR /app
+RUN apk add --no-cache tzdata
 
-COPY requirements.txt ./
-RUN python3 -m pip install --no-cache-dir --break-system-packages -r requirements.txt
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/app \
+    PYTHONUNBUFFERED=1
 
-COPY . .
+COPY src/ /app/
 
-RUN apk add --no-cache bash wget unzip util-linux && \
-    chmod +x /app/update.sh /app/start.sh && \
-    echo "0 3 * * * /app/update.sh >> /var/log/cron.log 2>&1" > /etc/crontabs/root && \
-    chmod 0600 /etc/crontabs/root && \
-    touch /var/log/cron.log
+USER 1000:1000
 
-CMD ["/app/start.sh"]
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10m --start-interval=5s \
+  CMD ["python", "-m", "klimachart_updater", "healthcheck"]
+
+ENTRYPOINT ["python", "-m", "klimachart_updater"]
+CMD ["serve"]

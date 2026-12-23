@@ -1,7 +1,8 @@
-.PHONY: install dev build up down logs test config
+.PHONY: install dev build up down logs update test test-frontend test-updater test-e2e config
 
 install:
 	npm ci
+	python3 -m pip install --group services/updater/pyproject.toml:dev
 
 dev:
 	npm run dev
@@ -18,17 +19,19 @@ down:
 logs:
 	docker compose logs -f
 
-test:
-	npm test
-	python3 -m compileall -q services/updater
-	bash -n services/updater/update.sh
-	docker compose config --quiet
-	@if git ls-files data/processed public/js | grep -v '/.gitkeep$$'; then \
-		echo "Runtime measurement and station data must not be tracked"; exit 1; \
-	fi
-	@if git ls-files node_modules | grep -q .; then \
-		echo "node_modules must not be tracked"; exit 1; \
-	fi
+update:
+	docker compose exec updater python -m klimachart_updater update
+
+test: test-frontend test-updater config
+
+test-frontend:
+	npm run check
+
+test-updater:
+	cd services/updater && ruff format --check . && ruff check . && mypy && pytest
+
+test-e2e:
+	npm run test:e2e
 
 config:
-	docker compose config
+	docker compose config --quiet

@@ -1,16 +1,11 @@
-.git
-.idea
-.env
-.env.*
-.github
-.gitignore
-README.md
-Makefile
-node_modules
-dist
-docs
-data/processed
+# Nur freigeben, was das Web-Image zum Bauen braucht
+*
+!deploy/nginx/default.conf
+!index.html
+!package.json
+!package-lock.json
+!public
+!src
+!tsconfig.json
+!vite.config.js
 public/js
-logs
-**/__pycache__
-**/*.py[cod]

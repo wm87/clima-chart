@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-23T02:00:00+00:00",
+  "stations": [
+    {
+      "id": "01694",
+      "name": "Goldberg",
+      "state": "Mecklenburg-Vorpommern",
+      "elevation": 59,
+      "lat": 53.606,
+      "lon": 12.103,
+      "file": "produkt_klima_jahr_19870101_20081231_01694.csv"
+    },
+    {
+      "id": "00003",
+      "name": "Aachen",
+      "state": "Nordrhein-Westfalen",
+      "elevation": 202,
+      "lat": 50.7827,
+      "lon": 6.0941,
+      "file": null
+    },
+    {
+      "id": "00001",
+      "name": "Aach",
+      "state": "Baden-Württemberg",
+      "elevation": 478,
+      "lat": 47.8413,
+      "lon": 8.8493,
+      "file": "produkt_klima_jahr_19310101_19851231_00001.csv"
+    }
+  ]
+}
