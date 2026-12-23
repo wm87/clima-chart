@@ -102,6 +102,10 @@ test("führt von einem Ort zur nächsten vergleichbaren Station", async ({ page 
     /Nächste Station mit langer Messreihe zu Rostock: Goldberg, 54\s?km entfernt\./,
   );
 
+  await expect(page.locator("#station-context")).toHaveText(
+    /Nächste Station zu Rostock, 54\s?km entfernt/,
+  );
+
   // Aachen hat eine gleichnamige Station, aber ohne Messdaten
   await search(page, "Aachen");
   await expect(page.locator("#search-message")).toHaveText(/zu Aachen: Hohenpeißenberg/);

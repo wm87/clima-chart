@@ -49,7 +49,7 @@ function showProblem(title: string, message: string): void {
   status.textContent = `${title}. ${message}`;
 }
 
-async function select(station: Station): Promise<void> {
+async function select(station: Station, context?: string): Promise<void> {
   if (!catalog) return;
   const { baseline } = catalog.climate;
   pendingSelection?.abort();
@@ -57,7 +57,7 @@ async function select(station: Station): Promise<void> {
   pendingSelection = selection;
 
   layer.highlight(station);
-  card.showStation(station);
+  card.showStation(station, context);
   writeStationToUrl(station.id);
 
   if (station.file === null) {
@@ -86,9 +86,9 @@ async function select(station: Station): Promise<void> {
 }
 
 /** Zeigt ein Suchergebnis: Karte dorthin bewegen, Station laden und ins Bild holen. */
-async function present(station: Station, message: string): Promise<void> {
+async function present(station: Station, message: string, context?: string): Promise<void> {
   layer.reveal(station);
-  await select(station);
+  await select(station, context);
   search.setMessage(message);
   workspace.scrollIntoView();
 }
@@ -103,6 +103,7 @@ async function showNearest(position: Position, origin: string): Promise<void> {
   await present(
     station,
     `Nächste Station mit langer Messreihe zu ${origin}: ${station.name}, ${formatDistance(kilometers)} entfernt.`,
+    `Nächste Station zu ${origin}, ${formatDistance(kilometers)} entfernt`,
   );
 }
 

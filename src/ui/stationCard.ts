@@ -28,6 +28,7 @@ const RECORDS: [label: string, measure: Measure, end: "min" | "max"][] = [
 /** Karte zur gewählten Station: Kernaussage, Klimastreifen und Rekordjahre. */
 export class StationCard {
   readonly #element = requireElement("station-card", HTMLElement);
+  readonly #context = requireElement("station-context", HTMLParagraphElement);
   readonly #name = requireElement("station-name", HTMLHeadingElement);
   readonly #meta = requireElement("station-meta", HTMLParagraphElement);
   readonly #difference = requireElement("station-difference", HTMLElement);
@@ -37,8 +38,12 @@ export class StationCard {
   readonly #actions = requireElement("station-actions", HTMLDivElement);
   readonly #stripes = new Stripes(this.#figure);
 
-  /** Zeigt sofort, was der Katalog weiß; die Messwerte folgen mit `showSeries`. */
-  showStation(station: Station): void {
+  /**
+   * Zeigt sofort, was der Katalog weiß; die Messwerte folgen mit `showSeries`.
+   * `context` erklärt, warum gerade diese Station erscheint.
+   */
+  showStation(station: Station, context = "Ausgewählte Station"): void {
+    this.#context.textContent = context;
     this.#name.textContent = station.name;
     this.#meta.textContent = [
       station.state,
