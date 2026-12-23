@@ -5,6 +5,10 @@ updates:
     schedule: { interval: weekly }
     groups:
       entwicklung: { dependency-type: development }
+    ignore:
+      # Entfernen, sobald typescript-eslint TypeScript 7 unterstützt
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
   - package-ecosystem: pip
     directory: /services/updater
     schedule: { interval: weekly }
