@@ -17,7 +17,7 @@ async function mockNetwork(page: Page): Promise<void> {
   // Der Container liefert die Testdaten selbst aus
   if (process.env.BASE_URL) return;
   await page.route("**/data/**", async (route) => {
-    const path = new URL(route.request().url()).pathname.replace("/data/", "");
+    const path = new URL(route.request().url()).pathname.replace(/^.*\/data\//, "");
     try {
       await route.fulfill({ body: await readFile(new URL(path, DATA)) });
     } catch {
@@ -48,7 +48,7 @@ test.afterEach(() => {
 });
 
 test("zeigt nach der Stationssuche Diagramm und Wertetabelle", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await expect(page.locator("#status")).toHaveText("Stationsdaten geladen.");
   await expect(page.locator("#data-date")).toHaveText("23. Dezember 2026");
 
@@ -64,7 +64,7 @@ test("zeigt nach der Stationssuche Diagramm und Wertetabelle", async ({ page }) 
 });
 
 test("lässt Stationen auf der Karte mit der Tastatur auswählen", async ({ page }) => {
-  await page.goto("/#11/53.606/12.103");
+  await page.goto("./#11/53.606/12.103");
   const marker = page.getByRole("button", { name: /^Goldberg \(01694\)/ });
   await marker.focus();
   await page.keyboard.press("Enter");
@@ -73,7 +73,7 @@ test("lässt Stationen auf der Karte mit der Tastatur auswählen", async ({ page
 });
 
 test("erklärt fehlende Messdaten und unbekannte Stationen", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await search(page, "3");
   await expect(page.getByText("Keine Messdaten verfügbar", { exact: true })).toBeVisible();
 
@@ -85,7 +85,7 @@ test("erklärt fehlende Messdaten und unbekannte Stationen", async ({ page }) =>
 });
 
 test("bleibt bedienbar, wenn eine Messdatei inzwischen ersetzt wurde", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await search(page, "Aach (00001)");
   await expect(page.getByText(/Bitte laden Sie die Seite neu/)).toBeVisible();
 });
@@ -96,7 +96,7 @@ test("wartet beim ersten Start, bis der Datenkatalog bereitsteht", async ({ page
   await page.route("**/data/catalog.json", (route) =>
     ready ? route.fallback() : route.fulfill({ status: 404 }),
   );
-  await page.goto("/");
+  await page.goto("./");
   await expect(page.getByText("Daten werden vorbereitet")).toBeVisible();
   ready = true;
   await page.clock.fastForward(10_000);
@@ -104,20 +104,20 @@ test("wartet beim ersten Start, bis der Datenkatalog bereitsteht", async ({ page
 });
 
 test("filtert Stationen ohne Messdaten", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await page.getByRole("checkbox", { name: "Nur Stationen mit Messdaten" }).check();
   await expect(page.getByText("2 sichtbar · 2 von 3 mit Messdaten")).toBeVisible();
 });
 
 test("bietet alle Kartenwerkzeuge an", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   for (const name of ["Standardansicht (Deutschland)", "Vergrößern", "Vollbild anzeigen"]) {
     await expect(page.getByRole("button", { name })).toBeVisible();
   }
 });
 
 test("erfüllt die automatisch prüfbaren WCAG-2.2-AA-Kriterien", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await search(page, "Goldberg");
   await page.getByText("Werte als Tabelle anzeigen").click();
   const { violations } = await new AxeBuilder({ page })

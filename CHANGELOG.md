@@ -8,6 +8,7 @@ Alle nennenswerten Änderungen stehen in dieser Datei. Das Format folgt
 
 ### Hinzugefügt
 
+- [Live-Demo](https://wm87.github.io/clima-chart/) auf GitHub Pages mit täglichem Daten-Update
 - Stationssuche nach Name oder ID, auch ohne Karte bedienbar
 - Wertetabelle und Textbeschreibung als Alternative zum Diagramm
 - Zugängliche Namen und Tastaturbedienung für alle Kartenmarker

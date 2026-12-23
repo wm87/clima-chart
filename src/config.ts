@@ -1,5 +1,6 @@
-export const CATALOG_URL = "/data/catalog.json";
-export const MEASUREMENTS_URL = "/data/measurements/";
+/** Relativ zur Seite, damit die Anwendung auch in einem Unterverzeichnis läuft. */
+export const CATALOG_URL = "data/catalog.json";
+export const MEASUREMENTS_URL = "data/measurements/";
 export const REQUEST_TIMEOUT_MS = 20_000;
 /** Abstand der Versuche, solange der Updater die Daten erstmalig lädt. */
 export const CATALOG_RETRY_MS = 10_000;

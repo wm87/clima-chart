@@ -36,6 +36,21 @@ auf eine fehlende Messdatei. Nach einem Abbruch holt der nächste Lauf die
 offenen Archive nach. Schlägt ein Update fehl, folgen weitere Versuche nach 1,
 5 und 30 Minuten.
 
+## Live-Demo auf GitHub Pages
+
+GitHub Pages liefert nur statische Dateien aus. Der Workflow
+[`pages.yml`](../.github/workflows/pages.yml) führt deshalb den Updater selbst
+aus und veröffentlicht dessen Ergebnis zusammen mit der Anwendung. Er startet
+täglich um 09:37 Uhr UTC, auf Knopfdruck und nach jeder erfolgreichen CI auf
+`main`.
+
+- Bereits geladene Archive liegen im Actions-Cache, sodass der Updater auch dort
+  nur Änderungen vom DWD abruft.
+- Schlägt ein Lauf fehl, bleibt die zuletzt veröffentlichte Fassung online.
+- Die Anwendung verwendet relative Pfade und bringt ihre
+  Content-Security-Policy als Meta-Element mit, weil Pages keine eigenen Header
+  erlaubt.
+
 ## Aufbau des Codes
 
 | Pfad                     | Aufgabe                                                   |

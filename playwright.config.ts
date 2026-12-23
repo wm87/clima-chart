@@ -1,7 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
-/** In der CI zeigt BASE_URL auf den Nginx-Container, damit auch CSP und Header geprüft werden. */
+/**
+ * Ohne BASE_URL laufen die Tests gegen einen lokalen Build in einem Unterverzeichnis, wie auf
+ * GitHub Pages. In der CI zeigt BASE_URL zusätzlich auf den Nginx-Container, um Header zu prüfen.
+ */
 const baseURL = process.env.BASE_URL;
+const PREVIEW_URL = "http://127.0.0.1:4173/clima-chart/";
 
 export default defineConfig({
   testDir: "test/e2e",
@@ -10,7 +14,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: baseURL ?? "http://127.0.0.1:4173",
+    baseURL: baseURL ?? PREVIEW_URL,
     trace: "retain-on-failure",
     // PLAYWRIGHT_CHANNEL=msedge oder chrome nutzt einen installierten Browser
     ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
@@ -23,8 +27,9 @@ export default defineConfig({
     ? {}
     : {
         webServer: {
-          command: "npm run build && npm run preview -- --port 4173 --strictPort",
-          url: "http://127.0.0.1:4173",
+          command:
+            "npm run build && npm run preview -- --base /clima-chart/ --port 4173 --strictPort",
+          url: PREVIEW_URL,
           reuseExistingServer: false,
         },
       }),

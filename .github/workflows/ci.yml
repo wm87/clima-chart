@@ -12,7 +12,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Auf main nicht abbrechen, sonst bliebe eine Veröffentlichung halb fertig
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   frontend:
@@ -72,6 +73,8 @@ jobs:
         run: |
           cp -r test/e2e/data/. data/processed/
           docker compose up -d --wait --no-deps webserver
+      - name: Browser-Tests in einem Unterverzeichnis (wie GitHub Pages)
+        run: npm run test:e2e
       - name: Browser-Tests gegen den Container
         run: npm run test:e2e
         env:
@@ -97,3 +100,13 @@ jobs:
             echo "::error::Laufzeitdaten oder node_modules sind versioniert"
             exit 1
           fi
+
+  demo:
+    name: Live-Demo
+    needs: [frontend, updater, e2e, repository]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

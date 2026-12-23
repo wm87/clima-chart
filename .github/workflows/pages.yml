@@ -1,0 +1,86 @@
+name: Live-Demo
+
+# Führt den Updater aus und veröffentlicht die Anwendung mit aktuellen Daten auf
+# GitHub Pages: täglich, auf Knopfdruck und nach jeder erfolgreichen CI auf main.
+on:
+  schedule:
+    # Der DWD erneuert die Stationsliste morgens
+    - cron: "37 9 * * *"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Daten und Anwendung
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+      - name: Zuletzt geladene DWD-Daten wiederherstellen
+        id: data
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: pages-data
+          key: dwd-daten-
+          restore-keys: dwd-daten-
+      - name: Updater ausführen
+        run: python -m klimachart_updater update
+        env:
+          DATA_DIR: ${{ github.workspace }}/pages-data
+          PYTHONPATH: services/updater/src
+      - name: DWD-Daten für den nächsten Lauf sichern
+        if: steps.data.outputs.cache-matched-key != format('dwd-daten-{0}', hashFiles('pages-data/.state.json'))
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: pages-data
+          key: dwd-daten-${{ hashFiles('pages-data/.state.json') }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - name: Daten zur Anwendung legen
+        run: |
+          mkdir -p dist/data
+          cp -r pages-data/catalog.json pages-data/measurements dist/data/
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+
+  deploy:
+    name: Veröffentlichen
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Veröffentlichte Seite prüfen
+        run: |
+          for path in "" data/catalog.json; do
+            curl --fail --silent --show-error --output /dev/null \
+              --retry 6 --retry-delay 10 --retry-all-errors "${PAGE_URL}${path}"
+          done
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
