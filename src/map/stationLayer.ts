@@ -11,9 +11,7 @@ function clusterIcon(cluster: Cluster): L.DivIcon {
   const size = count < 10 ? "small" : count < 100 ? "medium" : "large";
   return L.divIcon({
     className: `marker-cluster marker-cluster-${size}`,
-    html:
-      `<div><span aria-hidden="true">${formatCount(count)}</span>` +
-      `<span class="visually-hidden">Gruppe mit ${formatCount(count)} Stationen vergrößern</span></div>`,
+    html: `<div><span>${formatCount(count)}</span></div>`,
     iconSize: [40, 40],
   });
 }
@@ -40,6 +38,8 @@ export class StationLayer {
     chunkedLoading: true,
     maxClusterRadius: 50,
     iconCreateFunction: clusterIcon,
+    clusterLabel: (cluster) =>
+      `Gruppe mit ${formatCount(cluster.getChildCount())} Stationen vergrößern`,
   });
   readonly #markers = new Map<string, L.Marker>();
   readonly #filter: FilterControl;

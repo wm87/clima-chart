@@ -127,6 +127,20 @@ test("hält die Karte auf schmalen Bildschirmen frei", async ({ page }) => {
   await expect(map.getByRole("checkbox")).toBeChecked();
 });
 
+test("benennt Stationsgruppen und Ortssuche für Screenreader auf Deutsch", async ({ page }) => {
+  await page.goto("./#2/51/9");
+  const group = page.getByRole("button", {
+    name: "Gruppe mit 3 Stationen vergrößern",
+    exact: true,
+  });
+  await expect(group).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Ort oder Adresse", exact: true })).toBeVisible();
+
+  await group.focus();
+  await page.keyboard.press("Enter");
+  await expect(group).toBeHidden();
+});
+
 test("bietet alle Kartenwerkzeuge an", async ({ page }) => {
   await page.goto("./");
   for (const name of ["Standardansicht (Deutschland)", "Vergrößern", "Vollbild anzeigen"]) {

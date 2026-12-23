@@ -28,6 +28,7 @@ export function createMap(container: HTMLElement): L.Map {
     collapsed: false,
     position: "topright",
     placeholder: "Ort oder Adresse suchen",
+    inputLabel: "Ort oder Adresse",
     errorMessage: "Keine passenden Orte gefunden.",
     iconLabel: "Ortssuche starten",
   }).addTo(map);
