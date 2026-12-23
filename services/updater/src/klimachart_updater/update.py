@@ -11,8 +11,10 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 
 from .catalog import build_catalog
+from .climate import evaluate
 from .config import Settings
 from .dwd import STATION_LIST_NAME, Archive, DwdError, Source, extract_product
 from .measurements import normalize_product
@@ -29,7 +31,7 @@ from .storage import (
 
 MEASUREMENT_PREFIX = "produkt_klima_jahr_"
 MAX_UNREADABLE_SHARE = 0.01
-WRITE_WORKERS = 8
+FILE_WORKERS = 8
 
 log = logging.getLogger(__name__)
 
@@ -67,6 +69,13 @@ def _load_product(source: Source, archive: Archive) -> _Product | None:
     return _Product(archive, name.removesuffix(".txt") + ".csv", normalized)
 
 
+def _read_all(directory: Path, files: list[str]) -> dict[str, str]:
+    """Liest parallel, weil jeder einzelne Zugriff auf einen Bind-Mount langsam ist."""
+    with ThreadPoolExecutor(max_workers=FILE_WORKERS) as pool:
+        contents = pool.map(lambda name: (directory / name).read_text(encoding="utf-8"), files)
+        return dict(zip(files, contents, strict=True))
+
+
 def run_update(settings: Settings, source: Source) -> UpdateResult:
     started = time.monotonic()
     data_dir = settings.data_dir
@@ -102,7 +111,7 @@ def run_update(settings: Settings, source: Source) -> UpdateResult:
 
     # Zuerst austragen: Nach einem Abbruch gelten diese Archive wieder als offen.
     save_state(data_dir, current)
-    with ThreadPoolExecutor(max_workers=WRITE_WORKERS) as pool:
+    with ThreadPoolExecutor(max_workers=FILE_WORKERS) as pool:
         list(
             pool.map(
                 lambda product: write_atomic(measurements_dir / product.file, product.content),
@@ -115,7 +124,9 @@ def run_update(settings: Settings, source: Source) -> UpdateResult:
         for product in products
     }
     files = {entry.file for entry in state.values() if entry.file is not None}
-    write_atomic(data_dir / CATALOG_NAME, build_catalog(stations, files, datetime.now(UTC)))
+    climate = evaluate(_read_all(measurements_dir, sorted(files)))
+    catalog = build_catalog(stations, files, climate, datetime.now(UTC))
+    write_atomic(data_dir / CATALOG_NAME, catalog)
     save_state(data_dir, state)
 
     obsolete = [

@@ -1,4 +1,5 @@
 import http.client
+import json
 import os
 import sys
 import threading
@@ -8,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from klimachart_updater import __main__ as cli
+from klimachart_updater.catalog import SCHEMA_VERSION
 from klimachart_updater.config import Settings
 from klimachart_updater.dwd import DwdClient, DwdError
 from klimachart_updater.locking import AlreadyRunningError, single_instance
@@ -29,13 +31,23 @@ def test_next_run_follows_local_time(now: str, expected: str) -> None:
     assert result == datetime.fromisoformat(expected).replace(tzinfo=UTC)
 
 
+CURRENT_CATALOG = json.dumps({"version": SCHEMA_VERSION})
+
+
 def test_catalog_is_stale_when_missing_or_old(tmp_path: Path) -> None:
     path = tmp_path / "catalog.json"
     now = datetime.now(UTC)
     assert is_stale(path, now)
-    path.touch()
+    path.write_text(CURRENT_CATALOG, encoding="utf-8")
     assert not is_stale(path, now)
     assert is_stale(path, now + timedelta(hours=25))
+
+
+@pytest.mark.parametrize("content", ["", "[]", "{}", '{"version": 1}'])
+def test_catalog_from_other_versions_is_stale(tmp_path: Path, content: str) -> None:
+    path = tmp_path / "catalog.json"
+    path.write_text(content, encoding="utf-8")
+    assert is_stale(path, datetime.now(UTC))
 
 
 class RecordingStop(threading.Event):
@@ -62,7 +74,7 @@ def test_service_retries_after_failure_and_returns_to_schedule(tmp_path: Path) -
 
 
 def test_service_skips_initial_update_when_data_is_fresh(tmp_path: Path) -> None:
-    (tmp_path / "catalog.json").touch()
+    (tmp_path / "catalog.json").write_text(CURRENT_CATALOG, encoding="utf-8")
 
     def unexpected() -> bool:
         raise AssertionError("kein Update erwartet")

@@ -49,9 +49,17 @@ def test_first_run_publishes_catalog_and_measurements(
         "lat": 47.8413,
         "lon": 8.8493,
         "file": AACH,
+        "period": [1931, 1933],
+        "comparable": False,
     }
     assert stations["00044"]["name"] == "Großenkneten"
     assert stations["00044"]["file"] is None
+    assert stations["00044"]["period"] is None
+    assert catalog(settings)["climate"] == {
+        "baseline": [1961, 1990],
+        "stations": 0,
+        "anomalies": [],
+    }
 
 
 def test_unchanged_archives_are_not_downloaded_again(

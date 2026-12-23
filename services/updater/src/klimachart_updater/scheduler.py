@@ -1,5 +1,6 @@
 """Dauerbetrieb: ein Update beim Start, falls nötig, danach täglich zur festen Uhrzeit."""
 
+import json
 import logging
 import threading
 from collections.abc import Callable
@@ -7,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from .catalog import SCHEMA_VERSION
 from .config import Settings
 from .storage import CATALOG_NAME
 
@@ -27,10 +29,12 @@ def next_run(now: datetime, hour: int, timezone: str) -> datetime:
 
 
 def is_stale(catalog: Path, now: datetime) -> bool:
-    """Wahr, wenn Daten fehlen oder ein nächtlicher Lauf ausgefallen ist."""
+    """Wahr, wenn Daten fehlen, aus einer älteren Version stammen oder ein Lauf ausgefallen ist."""
     try:
         modified = datetime.fromtimestamp(catalog.stat().st_mtime, UTC)
-    except FileNotFoundError:
+        if json.loads(catalog.read_text(encoding="utf-8"))["version"] != SCHEMA_VERSION:
+            return True
+    except FileNotFoundError, ValueError, KeyError, TypeError:
         return True
     return now - modified > MAX_CATALOG_AGE
 
