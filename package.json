@@ -1,29 +1,44 @@
 {
   "name": "clima-chart",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "engines": {
-    "node": ">=22.12.0",
-    "npm": ">=10.9.0"
+    "node": ">=24.0.0",
+    "npm": ">=11.0.0"
   },
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "vite --host 127.0.0.1",
     "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test && npm run build"
+    "preview": "vite preview --host 127.0.0.1",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "typecheck": "tsc",
+    "test:unit": "node --test \"test/unit/**/*.test.ts\"",
+    "test:e2e": "playwright test",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run build",
+    "test": "npm run check"
   },
   "dependencies": {
     "chart.js": "4.6.3",
     "leaflet": "1.9.4",
     "leaflet-control-geocoder": "42.0.0",
-    "leaflet-graphicscale": "0.0.4",
-    "leaflet-hash": "0.2.1",
-    "leaflet-mouse-position": "1.2.0",
     "leaflet.fullscreen": "5.3.3",
     "leaflet.markercluster": "2.0.0"
   },
   "devDependencies": {
-    "vite": "8.4.4"
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@types/leaflet": "1.9.23",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "globals": "17.15.1",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.5"
   }
 }

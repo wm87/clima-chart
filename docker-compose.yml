@@ -1,24 +1,30 @@
+x-hardening: &hardening
+  restart: unless-stopped
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: [/tmp]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
 services:
   updater:
-    build:
-      context: ./services/updater
+    <<: *hardening
+    build: ./services/updater
     container_name: data_updater
+    # Unter Linux muss data/processed diesem Benutzer gehören, siehe README.
+    user: "${KLIMACHART_UID:-1000}:${KLIMACHART_GID:-1000}"
     environment:
       TZ: Europe/Berlin
+      UPDATE_HOUR: "3"
     volumes:
       - ./data/processed:/data
-      - ./public/js:/public/js
-    healthcheck:
-      test:
-        - CMD-SHELL
-        - test -d /data/measurements && test -s /public/js/array4DataNames.js && test -s /public/js/ConvKlimaStat.geojson
-      interval: 30s
-      timeout: 30s
-      retries: 3
-      start_period: 15m
-    restart: unless-stopped
+    mem_limit: 512m
 
   webserver:
+    <<: *hardening
     build:
       context: .
       dockerfile: deploy/nginx/Dockerfile
@@ -26,12 +32,7 @@ services:
     environment:
       TZ: Europe/Berlin
     ports:
-      - "8081:80"
+      - "${KLIMACHART_PORT:-8081}:8080"
     volumes:
-      - ./public/js:/usr/share/nginx/html/js:ro
       - ./data/processed:/usr/share/nginx/data:ro
-      - ./deploy/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-    depends_on:
-      updater:
-        condition: service_healthy
-    restart: unless-stopped
+    mem_limit: 128m

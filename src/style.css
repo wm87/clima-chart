@@ -7,7 +7,7 @@
   text-rendering: optimizeLegibility;
 
   --color-ink: #172b3a;
-  --color-muted: #637789;
+  --color-muted: #566a7b;
   --color-muted-strong: #486174;
   --color-brand: #137b72;
   --color-brand-deep: #105b59;
@@ -37,8 +37,7 @@ body {
   min-height: 100vh;
   margin: 0;
   background:
-    radial-gradient(ellipse at 82% 0%, rgb(19 123 114 / 5%), transparent 32rem),
-    var(--color-canvas);
+    radial-gradient(ellipse at 82% 0%, rgb(19 123 114 / 5%), transparent 32rem), var(--color-canvas);
   color: var(--color-ink);
   font-size: 15px;
   line-height: 1.55;
@@ -69,6 +68,82 @@ input:focus-visible {
 
 [hidden] {
   display: none !important;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2000;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: var(--color-brand-deep);
+  color: #ffffff;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.map-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+}
+
+.station-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 12px;
+}
+
+.station-search label {
+  font-weight: 680;
+}
+
+.station-search input {
+  width: 210px;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid #8496a3;
+  border-radius: 9px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.station-search button {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--color-brand-deep);
+  color: #ffffff;
+  cursor: pointer;
+  font-weight: 680;
+}
+
+.leaflet-control-coordinates {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 90%);
+  color: var(--color-ink);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 
 .app-shell {
@@ -127,7 +202,7 @@ input:focus-visible {
 }
 
 .brand-copy > span {
-  color: #788b99;
+  color: var(--color-muted);
   font-size: 9px;
   font-weight: 750;
   letter-spacing: 0.13em;
@@ -598,27 +673,32 @@ input:focus-visible {
 }
 
 .station-info-name {
+  margin: 0;
   color: var(--color-ink);
   font-size: 13px;
   font-weight: 750;
 }
 
-.station-info-detail {
-  color: var(--color-muted);
+.station-info-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 14px;
+  margin: 0;
 }
 
-.station-info-detail strong {
+.station-info-list div {
+  display: flex;
+  gap: 4px;
+}
+
+.station-info-list dt::after {
+  content: ":";
+}
+
+.station-info-list dd {
+  margin: 0;
   color: #354e5f;
   font-weight: 680;
-}
-
-.station-info-label {
-  color: var(--color-muted);
-}
-
-.station-info-prompt {
-  color: var(--color-muted);
-  font-size: 11px;
 }
 
 .span-gaps-toggle {
@@ -631,7 +711,10 @@ input:focus-visible {
   cursor: pointer;
   font-size: 11px;
   font-weight: 680;
-  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    color 140ms ease;
 }
 
 .span-gaps-toggle:hover {
@@ -695,10 +778,58 @@ input:focus-visible {
   stroke-width: 1.8;
 }
 
-#canvas {
-  width: 100% !important;
-  height: clamp(300px, 42vh, 460px) !important;
-  display: block;
+.chart-frame {
+  position: relative;
+  height: clamp(300px, 42vh, 460px);
+}
+
+.chart-table {
+  margin-top: 18px;
+  font-size: 13px;
+}
+
+.chart-table summary {
+  width: fit-content;
+  color: var(--color-brand-deep);
+  cursor: pointer;
+  font-weight: 680;
+}
+
+.chart-table-scroll {
+  max-height: 360px;
+  margin-top: 10px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.chart-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-table caption {
+  padding: 10px 14px;
+  font-weight: 680;
+  text-align: start;
+}
+
+.chart-table th,
+.chart-table td {
+  padding: 7px 14px;
+  border-top: 1px solid var(--color-border);
+  text-align: end;
+}
+
+.chart-table th:first-child {
+  text-align: start;
+}
+
+.chart-table thead th {
+  position: sticky;
+  top: 0;
+  background: #f8fafb;
 }
 
 .app-footer {
@@ -708,7 +839,7 @@ input:focus-visible {
   justify-content: space-between;
   gap: 16px;
   border-top: 1px solid rgb(210 222 229 / 75%);
-  color: #768a97;
+  color: var(--color-muted);
   font-size: 10px;
 }
 
@@ -892,7 +1023,9 @@ input:focus-visible {
   height: 18px;
   border: 3px solid #ffffff;
   background: var(--color-selected);
-  box-shadow: 0 0 0 2px var(--color-selected), 0 2px 8px rgb(18 43 58 / 42%);
+  box-shadow:
+    0 0 0 2px var(--color-selected),
+    0 2px 8px rgb(18 43 58 / 42%);
 }
 
 .marker-cluster-small,
