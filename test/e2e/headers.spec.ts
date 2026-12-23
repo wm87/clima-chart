@@ -21,7 +21,7 @@ for (const [path, cacheControl] of CACHING) {
 
 test("liefert Skripte dauerhaft cachebar und mit Sicherheits-Headern", async ({ request }) => {
   const html = await (await request.get("/")).text();
-  const script = /src="(\/assets\/[^"]+\.js)"/.exec(html)?.[1] ?? "";
+  const script = /src="\.(\/assets\/[^"]+\.js)"/.exec(html)?.[1] ?? "";
   const headers = (await request.get(script)).headers();
   expect(headers["cache-control"]).toContain("immutable");
   expect(headers["x-content-type-options"]).toBe("nosniff");
