@@ -862,6 +862,7 @@ main:focus {
 
 .leaflet-container .leaflet-control-attribution {
   padding: 2px 8px;
+  white-space: nowrap;
   border-top-left-radius: 9px;
   background: rgb(255 255 255 / 92%);
   color: var(--muted);
@@ -946,6 +947,21 @@ main:focus {
 @media (max-width: 640px) {
   .app-header {
     min-height: 68px;
+    gap: 8px;
+  }
+
+  .brand {
+    gap: 9px;
+    font-size: 17px;
+  }
+
+  .primary-nav {
+    gap: 0;
+  }
+
+  .primary-nav a {
+    padding-inline: 7px;
+    font-size: 14px;
   }
 
   .primary-nav a:last-child {
@@ -974,7 +990,7 @@ main:focus {
     width: 100%;
   }
 
-  /* Über der Quellenangabe, die hier fast die ganze Breite braucht */
+  /* Über der Quellenangabe, falls sie auf schmalen Karten bis unter den Maßstab reicht */
   .leaflet-container .leaflet-control-scale {
     margin-bottom: 34px;
   }

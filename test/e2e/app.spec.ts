@@ -213,6 +213,10 @@ test("benennt Stationsgruppen für Screenreader und öffnet sie mit der Tastatur
 test("zeigt einheitliche und unverdeckte Kartenwerkzeuge", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("./");
+  // Breite Schrift, weil andere Systeme andere Schriftarten verwenden
+  await page.locator("html").evaluate((root) => {
+    root.style.fontFamily = "Verdana, 'DejaVu Sans', sans-serif";
+  });
   await expect(stationName(page)).toHaveText("Hohenpeißenberg");
   for (const name of ["Standardansicht (Deutschland)", "Vergrößern", "Vollbild anzeigen"]) {
     await page.getByRole("button", { name, exact: true }).click({ trial: true });

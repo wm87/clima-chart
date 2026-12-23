@@ -10,8 +10,7 @@ export function createMap(container: HTMLElement): L.Map {
   map.fitBounds(GERMANY);
 
   L.tileLayer(TILE_URL, {
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     maxZoom: MAP_MAX_ZOOM,
   }).addTo(map);
   map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
