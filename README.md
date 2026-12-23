@@ -34,7 +34,7 @@ Die Screenshots zeigen die Anwendung mit der DWD-Station Goldberg
 
 ## Inhaltsverzeichnis
 
-- [Warum KlimaChart?](#warum-klimatchart)
+- [Warum KlimaChart?](#warum-klimachart)
 - [Funktionen](#funktionen)
 - [Technologie-Stack](#technologie-stack)
 - [Schnellstart mit Docker](#schnellstart-mit-docker)
@@ -67,37 +67,28 @@ Metadaten des DWD.
 ## Funktionen
 
 - Interaktive Karte deutscher DWD-Klimastationen mit Marker-Clustering
-- Filter für Stationen mit Messdateien und Anzeige der Datenverfügbarkeit
-- Stationsdetails mit Ort, Bundesland, Höhe und DWD-Stations-ID
-- Jahresdiagramm mit Temperatur-Linie und Niederschlags-Balken auf getrennten
-  Achsen
-- Option, Lücken in der Temperaturreihe zu verbinden
-- Orts- und Adresssuche, Vollbild, Maßstab, Koordinaten und URL-Kartenausschnitt
-- Automatischer Datenabruf und tägliche Aktualisierung durch den Updater
+- Stationssuche nach Name oder ID, vollständig mit der Tastatur bedienbar
+- Filter für Stationen mit Messdaten und Anzeige der Datenverfügbarkeit
+- Jahresdiagramm mit Temperatur und Niederschlag, Messlücken bleiben sichtbar
+- Wertetabelle als zugängliche Alternative zum Diagramm
+- Ortssuche, Vollbild, Maßstab, Koordinaten und teilbarer Kartenausschnitt
+- Tägliche Aktualisierung, die nur geänderte DWD-Archive lädt
 - Responsive Oberfläche für Desktop und Mobilgeräte
 
 ## Technologie-Stack
 
-| Bereich | Technologie | Verwendung |
-| --- | --- | --- |
-| Frontend | HTML, CSS, JavaScript-ES-Module | Statische, responsive Browseranwendung |
-| Build und Entwicklung | Node.js `>=22.12`, npm `>=10.9`, Vite `8.4.4` | Entwicklungsserver und Produktionsbuild |
-| Karte | Leaflet `1.9.4` | Karte, Stationslayer und Interaktionen |
-| Karten-Plugins | MarkerCluster `2.0.0`, Control Geocoder `42.0.0`, Hash `0.2.1`, MousePosition `1.2.0`, Fullscreen `5.3.3`, GraphicScale `0.0.4` | Clustering, Suche und Kartenwerkzeuge |
-| Diagramm | Chart.js `4.6.3` | Visualisierung von Temperatur und Niederschlag |
-| Datenaufbereitung | Python `3.13`, Bash und Cron | DWD-Download und Normalisierung |
-| Webserver | Nginx (Alpine-Image) | Auslieferung von Frontend und Laufzeitdaten |
-| Laufzeit | Docker Compose | Getrennte Web- und Updater-Dienste |
+| Bereich   | Technologie                                           |
+| --------- | ----------------------------------------------------- |
+| Frontend  | TypeScript 6, Vite 8, Leaflet 1.9, Chart.js 4         |
+| Updater   | Python 3.15, nur Standardbibliothek                   |
+| Webserver | Nginx ohne Root-Rechte                                |
+| Laufzeit  | Docker Compose                                        |
+| Qualität  | ESLint, Prettier, Ruff, mypy, pytest, Playwright, axe |
 
-Die direkten npm-Abhängigkeiten sind in `package.json` exakt versioniert und
-über `package-lock.json` reproduzierbar installiert. Die CI verwendet Node.js
-24. Für den vollständigen Betrieb sind Docker Engine und Docker Compose v2
-erforderlich.
+Die npm-Abhängigkeiten sind exakt versioniert und über `package-lock.json`
+reproduzierbar. Für den Betrieb genügt Docker mit Compose v2.
 
 ## Schnellstart mit Docker
-
-Voraussetzungen: Docker Engine, Docker Compose v2 und Internetzugriff auf das
-DWD-Open-Data-Portal sowie die Kartendienste.
 
 ```bash
 git clone https://github.com/wm87/clima-chart.git
@@ -105,21 +96,21 @@ cd clima-chart
 docker compose up --build -d
 ```
 
-Anschließend die Anwendung unter <http://localhost:8081> öffnen. Beim ersten
-Start lädt der Updater Stations- und Messdaten herunter. Dieser Initiallauf
-kann mehrere Minuten dauern; der Webserver wartet auf die benötigten
-Stationsdateien.
+Die Anwendung ist danach unter <http://localhost:8081> erreichbar. Beim ersten
+Start lädt der Updater rund 1.200 Archive vom DWD, das dauert einige Minuten.
+Die Seite weist darauf hin und lädt die Stationen, sobald sie bereitstehen.
+
+Unter Linux muss `data/processed` dem Benutzer mit der ID 1000 gehören. Für
+andere Benutzer gilt `KLIMACHART_UID=$(id -u) KLIMACHART_GID=$(id -g)`. Den Port
+ändert `KLIMACHART_PORT`.
 
 **Daten manuell aktualisieren:**
 
 ```bash
-docker compose exec updater /app/update.sh
+docker compose exec updater python -m klimachart_updater update
 ```
 
 ## Lokale Frontend-Entwicklung
-
-Der Vite-Entwicklungsserver benötigt den Compose-Webserver für Messdateien.
-Vite leitet Anfragen unter `/data` an Nginx auf Port `8081` weiter.
 
 ```bash
 npm ci
@@ -127,126 +118,71 @@ docker compose up --build -d
 npm run dev
 ```
 
-Die Entwicklungsoberfläche ist unter <http://localhost:5173> erreichbar.
-Produktionsbuild und lokale Vorschau:
-
-```bash
-npm run build
-npm run preview
-```
-
-`npm run preview` liefert den Build statisch aus. Für den vollständigen
-Datenzugriff müssen die Compose-Dienste weiterhin laufen.
-
-`node_modules/` enthält lokale npm-Installationen und ist in `.gitignore` und
-`.dockerignore` ausgeschlossen. Ins Repository gehören die Manifest- und
-Lockdatei, nicht der installierte Abhängigkeitsbaum.
+Die Entwicklungsoberfläche läuft unter <http://localhost:5173>. Vite leitet
+Anfragen unter `/data` an den Webserver auf Port 8081 weiter. Einrichtung und
+Regeln für Beiträge stehen in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Befehle
 
-| Befehl | Zweck |
-| --- | --- |
-| `npm ci` | Abhängigkeiten exakt aus dem Lockfile installieren |
-| `npm run dev` | Vite-Entwicklungsserver starten |
-| `npm run build` | Produktionsdateien nach `dist/` bauen |
-| `npm test` | Node-Unit-Tests und Produktionsbuild ausführen |
-| `npm run preview` | Produktionsbuild lokal statisch ausliefern |
-| `docker compose up --build -d` | Web- und Updater-Dienste bauen und starten |
-| `docker compose exec updater /app/update.sh` | DWD-Daten manuell aktualisieren |
-| `docker compose ps` | Dienststatus anzeigen |
-| `docker compose logs --follow --tail=100 updater` | Updater-Logs verfolgen |
-| `docker compose down` | Container stoppen |
-| `make test` | Frontend, Syntax, Compose und Datenhygiene prüfen |
-
-Healthcheck:
-
-```bash
-curl --fail --show-error http://localhost:8081/healthz
-```
+| Befehl                           | Zweck                                                     |
+| -------------------------------- | --------------------------------------------------------- |
+| `npm run dev`                    | Entwicklungsserver starten                                |
+| `npm run check`                  | Formatierung, Linting, Typen, Unit-Tests und Build prüfen |
+| `npm run test:e2e`               | Browser-Tests ausführen                                   |
+| `make test`                      | Alle Prüfungen für Frontend, Updater und Compose          |
+| `docker compose ps`              | Dienststatus und Healthchecks anzeigen                    |
+| `docker compose logs -f updater` | Updates verfolgen                                         |
+| `docker compose down`            | Container stoppen, Daten bleiben erhalten                 |
 
 ## Architektur und Datenfluss
 
-```mermaid
-flowchart LR
-    DWD[DWD Open Data] -->|Archive und Stationsbeschreibung| U[Updater: Python, Bash, Cron]
-    U --> M[(data/processed)]
-    U --> G[(public/js: generierte Stationsdateien)]
-    M -->|read-only Mount| N[Nginx]
-    G -->|read-only Mount| N
-    N -->|Frontend und Messdaten| B[Browser]
-    B -->|Kacheln und Geocoding| X[Externe Kartendienste]
-```
+Der Updater schreibt einen Datenkatalog und normalisierte Messdateien nach
+`data/processed/`. Nginx liefert sie zusammen mit der statischen Anwendung aus.
+Es gibt weder Datenbank noch eigenen API-Server. Datenvertrag, Ablauf und
+Entwurfsentscheidungen beschreibt [docs/architecture.md](docs/architecture.md).
 
-Das Frontend ist eine statische Browseranwendung. Nginx liefert den Vite-Build,
-Stationsindizes und normalisierte Messdateien aus. Der Updater lädt DWD-Daten,
-bereitet sie auf und schreibt sie in lokale Bind-Mounts. KlimaChart
-benötigt keine Datenbank und betreibt keinen eigenen dynamischen API-Server.
-
-| URL | Zweck |
-| --- | --- |
-| `/` | Webanwendung |
-| `/healthz` | Nginx-Healthcheck (`200 OK`, Text `ok`) |
-| `/data/measurements/<datei>.csv` | Normalisierte Messdatei einer Station |
-| `/js/ConvKlimaStat.js` | Generierte Stationsdaten für den Kartenlayer |
-| `/js/ConvKlimaStat.geojson` | Stationsgeometrien und Metadaten |
-| `/js/array4DataNames.js` | Index der verfügbaren Stationsdateien |
+| URL                              | Zweck                                            |
+| -------------------------------- | ------------------------------------------------ |
+| `/`                              | Webanwendung                                     |
+| `/data/catalog.json`             | Stationen, Datenstand und zugehörige Messdateien |
+| `/data/measurements/<datei>.csv` | Normalisierte Jahreswerte einer Station          |
+| `/healthz`                       | Healthcheck des Webservers                       |
 
 ## Datenhaltung und Aktualisierung
 
-Der Updater bezieht historische jährliche Klimadaten und Stationsbeschreibungen
-vom [DWD Open Data Portal](https://opendata.dwd.de/). Temperatur und
-Niederschlag werden für das Frontend gemeinsam mit Stations-ID und Jahr
-aufbereitet. DWD-Kennwerte für fehlende Messungen werden als `k.A.` behandelt.
+Der Updater bezieht historische Jahreswerte und Stationsbeschreibungen vom
+[DWD Open Data Portal](https://opendata.dwd.de/), täglich um **03:00 Uhr
+Europe/Berlin** und beim Start, wenn die Daten älter als 24 Stunden sind. Er
+lädt nur Archive, deren Datum oder Größe sich geändert hat.
 
-Der automatische Abruf läuft täglich um **03:00 Uhr Europe/Berlin**. Bereits
-laufende Aktualisierungen werden nicht parallel ausgeführt. `docker compose
-down` stoppt die Container, löscht aber nicht die lokalen Dateien in den
-Bind-Mounts.
+Ein Update ändert veröffentlichte Dateien erst, wenn alle Daten geladen und
+geprüft sind. Schlägt es vorher fehl, bleibt der bisherige Stand erhalten.
 
-| Pfad | Inhalt | Ablage |
-| --- | --- | --- |
-| `data/processed/measurements/` | Normalisierte Stations-CSV-Dateien | Lokal, nicht versioniert |
-| `data/processed/stations/` | Stationsbeschreibung und aufbereitete Metadaten | Lokal, nicht versioniert |
-| `public/js/ConvKlimaStat.js` | Generierte Stationsdaten | Lokal generiert, nicht versioniert |
-| `public/js/ConvKlimaStat.geojson` | Generierte Stationsgeometrien | Lokal generiert, nicht versioniert |
-| `public/js/array4DataNames.js` | Index verfügbarer Messdateien | Lokal generiert, nicht versioniert |
-
-Mess- und Stationsdaten gehören absichtlich nicht ins Repository. `.gitignore`
-und `.dockerignore` schließen sie aus; die CI prüft die Laufzeitpfade auf
-versehentlich versionierte Dateien. `data/processed/.gitkeep` hält lediglich
-die erforderliche Ordnerstruktur fest.
+Mess- und Stationsdaten gehören nicht ins Repository. `.gitignore` schließt
+`data/processed/` aus, die CI prüft das zusätzlich.
 
 ## Tests und Qualitätssicherung
 
-`npm test` führt die Unit-Tests in Node.js für den CSV-Parser aus und erstellt
-anschließend den Vite-Produktionsbuild. Die Tests decken unter anderem die
-Normalisierung von Stations-IDs, deutsche Dezimalzahlen, fehlende DWD-Werte
-und fehlerhafte Zeilen ab.
+- **Unit-Tests:** Datenkatalog, Messreihen und Kartenlinks im Frontend sowie
+  Einlesen, Update-Ablauf, Fehlerfälle und Zeitplan im Updater
+- **Browser-Tests:** Suche, Tastaturbedienung, Filter und Fehlermeldungen in
+  Desktop- und Mobilgröße, dazu eine automatische Prüfung nach WCAG 2.2 AA
+- **Statische Prüfung:** ESLint und TypeScript im strikten Modus, Ruff und mypy
+- **Sicherheit:** CodeQL, `npm audit` und Dependabot
 
-`make test` ergänzt diese Prüfungen um:
-
-1. Python-Syntaxprüfung für den Updater,
-2. Bash-Syntaxprüfung des Update-Skripts,
-3. Validierung der Docker-Compose-Konfiguration und
-4. Prüfung, dass Laufzeitdaten und `node_modules/` nicht versioniert sind.
-
-GitHub Actions führt diese Prüfungen bei Pushes und Pull Requests aus.
-Automatisierte Browser-End-to-End-Tests sind derzeit nicht eingerichtet.
+GitHub Actions führt alles bei Pull Requests aus. Die Browser-Tests laufen dort
+gegen den fertigen Nginx-Container und prüfen auch dessen Header.
 
 ## Betrieb und Sicherheit
 
-- Compose veröffentlicht Port `8081` auf den Host-Interfaces. Die mitgelieferte
-  Konfiguration bietet weder Anmeldung noch TLS und ist für lokale Nutzung
-  oder eine entsprechend abgesicherte Umgebung gedacht.
-- Für Internetbetrieb die Anwendung hinter einen geeigneten Reverse-Proxy mit
-  TLS und Zugriffskontrolle stellen; Firewall und Datenzugriff entsprechend
-  konfigurieren.
-- Die Browserkarte lädt OpenStreetMap-Kacheln und nutzt einen externen
-  Geocoding-Dienst. Dadurch werden Browseranfragen an externe Anbieter
-  übertragen; es gibt keinen lokalen Kartenkachel- oder Geocoding-Server.
-- DWD-Datenabruf und Kartenanzeige benötigen Netzwerkzugriff. Verfügbarkeit
-  und Aktualisierungszeitpunkt externer Quelldaten liegen außerhalb der
-  Kontrolle dieser Anwendung.
+- Compose veröffentlicht Port 8081 auf allen Netzwerkschnittstellen. Die
+  Anwendung hat weder Anmeldung noch TLS; für den Betrieb im Internet gehört
+  sie hinter einen Reverse-Proxy, der beides übernimmt.
+- Beide Container laufen ohne Root-Rechte und mit schreibgeschütztem
+  Dateisystem. Weitere Maßnahmen und den Meldeweg für Schwachstellen nennt
+  [SECURITY.md](SECURITY.md).
+- Kartenkacheln und Ortssuche kommen von OpenStreetMap. Dabei werden
+  Browseranfragen an externe Server übertragen.
 
 ## Quellen und Attribution
 
@@ -269,10 +205,10 @@ Automatisierte Browser-End-to-End-Tests sind derzeit nicht eingerichtet.
 
 ## Mitwirken
 
-Fehlerberichte und Verbesserungsvorschläge können über
-[GitHub Issues](https://github.com/wm87/clima-chart/issues) eingereicht werden.
-Bitte keine Messdaten, Stationsdateien, Zugangsdaten oder andere nicht
-öffentliche Daten an Issues anhängen.
+Fehlerberichte und Vorschläge sind über
+[GitHub Issues](https://github.com/wm87/clima-chart/issues) willkommen, Regeln
+für Beiträge stehen in [CONTRIBUTING.md](CONTRIBUTING.md). Alle Änderungen
+führt [CHANGELOG.md](CHANGELOG.md) auf.
 
 ## Lizenz
 
