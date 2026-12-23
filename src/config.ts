@@ -5,6 +5,9 @@ export const REQUEST_TIMEOUT_MS = 20_000;
 /** Abstand der Versuche, solange der Updater die Daten erstmalig lädt. */
 export const CATALOG_RETRY_MS = 10_000;
 
+/** Entspricht dem Umbruch in style.css. */
+export const NARROW_SCREEN = "(max-width: 720px)";
+
 export const MAP_CENTER: [number, number] = [51.124, 8.965];
 export const MAP_ZOOM = 5;
 export const MAP_MAX_ZOOM = 19;

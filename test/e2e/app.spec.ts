@@ -109,10 +109,29 @@ test("filtert Stationen ohne Messdaten", async ({ page }) => {
   await expect(page.getByText("2 sichtbar · 2 von 3 mit Messdaten")).toBeVisible();
 });
 
+test("hält die Karte auf schmalen Bildschirmen frei", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("./");
+  const filter = page.getByRole("checkbox", { name: "Nur Stationen mit Messdaten" });
+  const map = page.locator("#map");
+  await filter.check();
+  await expect(map.getByRole("checkbox")).toHaveCount(0);
+  await page.getByRole("button", { name: "Standardansicht (Deutschland)" }).click({ trial: true });
+
+  const input = await page.getByRole("combobox", { name: "Station suchen" }).boundingBox();
+  const button = await page.getByRole("button", { name: "Anzeigen", exact: true }).boundingBox();
+  expect(button?.y).toBe(input?.y);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await expect(map.getByRole("checkbox")).toBeChecked();
+});
+
 test("bietet alle Kartenwerkzeuge an", async ({ page }) => {
   await page.goto("./");
   for (const name of ["Standardansicht (Deutschland)", "Vergrößern", "Vollbild anzeigen"]) {
-    await expect(page.getByRole("button", { name })).toBeVisible();
+    // trial prüft zusätzlich, dass kein anderes Element den Knopf verdeckt
+    await page.getByRole("button", { name }).click({ trial: true });
   }
 });
 

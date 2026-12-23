@@ -29,6 +29,7 @@ Alle nennenswerten Änderungen stehen in dieser Datei. Das Format folgt
 
 - Fehlende Jahre erscheinen als Lücke, statt die Zeitachse zu verkürzen
 - Der Vollbild-Knopf fehlte auf der Karte
+- Auf Handys verdeckten Suche und Filter Stationen und den Knopf für die Standardansicht
 - Diagrammbeschriftungen waren verzerrt
 - Sicherheits-Header fehlten bei JavaScript-, CSS- und GeoJSON-Dateien
 - Ein im Browser zwischengespeicherter Index verwies auf gelöschte Messdateien

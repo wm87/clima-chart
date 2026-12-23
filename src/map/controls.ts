@@ -1,5 +1,5 @@
 import L from "leaflet";
-import { MAP_CENTER, MAP_ZOOM } from "../config.ts";
+import { MAP_CENTER, MAP_ZOOM, NARROW_SCREEN } from "../config.ts";
 import { formatCount } from "../ui/format.ts";
 
 export class HomeControl extends L.Control {
@@ -41,27 +41,40 @@ export interface StationCounts {
 }
 
 export class FilterControl extends L.Control {
-  readonly #onChange: (onlyWithData: boolean) => void;
+  readonly #container = L.DomUtil.create("div", "leaflet-bar leaflet-control dwd-filter-control");
   readonly #count = L.DomUtil.create("div", "dwd-filter-count");
 
   constructor(onChange: (onlyWithData: boolean) => void) {
     super({ position: "topright" });
-    this.#onChange = onChange;
-  }
-
-  override onAdd(): HTMLElement {
-    const container = L.DomUtil.create("div", "leaflet-bar leaflet-control dwd-filter-control");
-    const label = L.DomUtil.create("label", "dwd-filter-label", container);
+    const label = L.DomUtil.create("label", "dwd-filter-label", this.#container);
     const checkbox = L.DomUtil.create("input", "", label);
     checkbox.type = "checkbox";
     label.append("Nur Stationen mit Messdaten");
-    container.append(this.#count);
+    this.#container.append(this.#count);
     checkbox.addEventListener("change", () => {
-      this.#onChange(checkbox.checked);
+      onChange(checkbox.checked);
     });
-    L.DomEvent.disableClickPropagation(container);
-    L.DomEvent.disableScrollPropagation(container);
-    return container;
+    L.DomEvent.disableClickPropagation(this.#container);
+    L.DomEvent.disableScrollPropagation(this.#container);
+  }
+
+  override onAdd(): HTMLElement {
+    return this.#container;
+  }
+
+  /** Auf schmalen Bildschirmen steht der Filter außerhalb, damit er keine Stationen verdeckt. */
+  place(map: L.Map, outside: HTMLElement): void {
+    const narrow = matchMedia(NARROW_SCREEN);
+    const update = () => {
+      if (narrow.matches) {
+        this.remove();
+        outside.append(this.#container);
+      } else {
+        this.addTo(map);
+      }
+    };
+    update();
+    narrow.addEventListener("change", update);
   }
 
   setCounts({ total, withData, visible }: StationCounts): void {

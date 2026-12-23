@@ -17,7 +17,11 @@ const dateFormat = new Intl.DateTimeFormat("de-DE", { dateStyle: "long" });
 
 const panel = new StationPanel();
 const map = createMap(requireElement("map", HTMLDivElement));
-const layer = new StationLayer(map, (station) => void select(station));
+const layer = new StationLayer(
+  map,
+  requireElement("map-tools", HTMLDivElement),
+  (station) => void select(station),
+);
 const search = new StationSearch((station) => {
   layer.reveal(station);
   void select(station);

@@ -48,7 +48,7 @@ export class StationLayer {
   #selected: Station | null = null;
   #onlyWithData = false;
 
-  constructor(map: L.Map, onSelect: (station: Station) => void) {
+  constructor(map: L.Map, filterArea: HTMLElement, onSelect: (station: Station) => void) {
     this.#map = map;
     this.#onSelect = onSelect;
     map.addLayer(this.#cluster);
@@ -56,7 +56,7 @@ export class StationLayer {
       this.#onlyWithData = onlyWithData;
       this.#showMarkers();
     });
-    this.#filter.addTo(map);
+    this.#filter.place(map, filterArea);
   }
 
   setStations(stations: readonly Station[]): void {
