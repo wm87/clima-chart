@@ -1,5 +1,6 @@
 /** Relativ zur Seite, damit die Anwendung auch in einem Unterverzeichnis läuft. */
 export const CATALOG_URL = "data/catalog.json";
+export const HISTORY_URL = "data/history.json";
 export const MEASUREMENTS_URL = "data/measurements/";
 export const PLACE_SEARCH_URL = "https://nominatim.openstreetmap.org/search";
 export const REQUEST_TIMEOUT_MS = 20_000;

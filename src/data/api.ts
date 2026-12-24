@@ -1,11 +1,13 @@
 import {
   CATALOG_URL,
+  HISTORY_URL,
   MEASUREMENTS_URL,
   PLACE_SEARCH_URL,
   REQUEST_TIMEOUT_MS,
 } from "../config.ts";
-import { isOutdated, parseCatalog, type Catalog } from "../domain/catalog.ts";
+import { isOutdated, parseCatalog, type Catalog, type Station } from "../domain/catalog.ts";
 import type { Position } from "../domain/geo.ts";
+import { parseHistory, type StationHistory } from "../domain/history.ts";
 import { parseSeries, type YearRecord } from "../domain/series.ts";
 
 export class NotFoundError extends Error {}
@@ -33,6 +35,12 @@ export async function loadCatalog(): Promise<Catalog> {
   } catch (error) {
     throw error instanceof NotFoundError ? new NotReadyError() : error;
   }
+}
+
+/** Jährliche Abweichungen aller Stationen für die Zeitreise. */
+export async function loadHistory(stations: readonly Station[]): Promise<StationHistory[]> {
+  const response = await request(HISTORY_URL, { cache: "no-cache" });
+  return parseHistory(await response.json(), stations);
 }
 
 export async function loadSeries(file: string, signal: AbortSignal): Promise<YearRecord[]> {

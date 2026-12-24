@@ -9,16 +9,19 @@ export interface Station {
   file: string | null;
   /** Erstes und letztes Jahr der Messdatei. */
   period: [number, number] | null;
-  /** Deckt Referenzperiode und jüngstes Jahrzehnt ausreichend ab. */
-  comparable: boolean;
+  /** Erwärmung in °C oder `null`, wenn die Messreihe keinen Vergleich erlaubt. */
+  warming: number | null;
 }
+
+/** Jahr und Abweichung vom Mittel der Referenzperiode in °C. */
+export type YearAnomaly = readonly [year: number, anomaly: number];
 
 export interface Climate {
   baseline: [number, number];
   /** Zahl der Stationen, aus denen das Deutschlandmittel entsteht. */
   stations: number;
-  /** Jahr und Abweichung vom Mittel der Referenzperiode in °C, aufsteigend sortiert. */
-  anomalies: [number, number][];
+  /** Aufsteigend nach Jahren sortiert. */
+  anomalies: YearAnomaly[];
 }
 
 export interface Catalog {
@@ -27,7 +30,7 @@ export interface Catalog {
   stations: Station[];
 }
 
-const SUPPORTED_VERSION = 2;
+const SUPPORTED_VERSION = 3;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -50,7 +53,7 @@ function isStation(value: unknown): value is Station {
     typeof value.lon === "number" &&
     (value.file === null || typeof value.file === "string") &&
     (value.period === null || isPair(value.period)) &&
-    typeof value.comparable === "boolean"
+    (value.warming === null || typeof value.warming === "number")
   );
 }
 
@@ -106,9 +109,20 @@ export function findNamesake(stations: readonly Station[], place: string): Stati
   const needle = place.trim().toLocaleLowerCase("de");
   const matches = stations.filter((station) => station.name.toLocaleLowerCase("de") === needle);
   return (
-    matches.find((station) => station.comparable) ??
+    matches.find((station) => station.warming !== null) ??
     matches.find((station) => station.file !== null) ??
     matches[0] ??
     null
   );
+}
+
+/** Platz unter allen vergleichbaren Stationen, die stärkste Erwärmung zuerst. */
+export function warmingRank(
+  stations: readonly Station[],
+  station: Station,
+): { rank: number; total: number } | null {
+  const own = station.warming;
+  if (own === null) return null;
+  const values = stations.flatMap(({ warming }) => (warming === null ? [] : [warming]));
+  return { rank: values.filter((value) => value > own).length + 1, total: values.length };
 }

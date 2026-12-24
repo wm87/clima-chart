@@ -1,3 +1,6 @@
+import json
+
+from klimachart_updater.catalog import build_history
 from klimachart_updater.climate import Climate, evaluate, read_temperatures
 
 
@@ -14,13 +17,32 @@ def national_anomalies(files: list[str], min_stations: int) -> Climate:
     return evaluate(named, min_stations=min_stations)
 
 
-def test_only_stations_covering_baseline_and_last_decade_are_comparable() -> None:
+def test_warming_needs_baseline_and_last_decade() -> None:
     files = {
-        "lang": constant(8.0, range(1951, 2021)),
+        "lang": constant(8.0, range(1951, 2021), dict.fromkeys(range(2011, 2021), 1.5)),
         "geschlossen": constant(8.0, range(1951, 2001)),
         "neu": constant(8.0, range(1995, 2021)),
     }
-    assert evaluate(files).comparable == {"lang"}
+    assert evaluate(files).warming == {"lang": 1.5}
+
+
+def test_warming_uses_the_last_decade_of_the_station_itself() -> None:
+    files = {
+        "aktuell": constant(8.0, range(1951, 2021)),
+        "beendet": constant(8.0, range(1951, 2019), {2009: 1.0}),
+    }
+    assert evaluate(files).warming == {"aktuell": 0, "beendet": 0.1}
+
+
+def test_history_lists_tenths_of_a_degree_with_gaps() -> None:
+    years = {year: "8.0" for year in range(1880, 1991) if year != 1882} | {1883: "9.26"}
+    climate = evaluate({"alt": series(years), "kurz": constant(8.0, range(1980, 1991))})
+    history = json.loads(build_history({"00001": "alt", "00002": "kurz"}, climate))
+    assert list(history["stations"]) == ["00001"]
+    first, values = history["stations"]["00001"]
+    assert first == 1881
+    assert values[:4] == [0, None, 13, 0]
+    assert len(values) == 110
 
 
 def test_missing_temperatures_are_ignored() -> None:

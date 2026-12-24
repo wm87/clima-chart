@@ -1,8 +1,8 @@
 """Ablauf eines Datenupdates.
 
 Alle Downloads und Prüfungen laufen, bevor die erste Datei geändert wird.
-Danach gilt die Reihenfolge Messdateien, Katalog, Aufräumen. Dadurch verweist
-der Katalog zu keinem Zeitpunkt auf eine fehlende Messdatei.
+Danach gilt die Reihenfolge Messdateien, Zeitreise, Katalog, Aufräumen. Dadurch
+verweist der Katalog zu keinem Zeitpunkt auf eine fehlende Datei.
 """
 
 import logging
@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .catalog import build_catalog
+from .catalog import build_catalog, build_history, latest_files
 from .climate import evaluate
 from .config import Settings
 from .dwd import STATION_LIST_NAME, Archive, DwdError, Source, extract_product
@@ -21,6 +21,7 @@ from .measurements import normalize_product
 from .stations import parse_stations
 from .storage import (
     CATALOG_NAME,
+    HISTORY_NAME,
     MEASUREMENTS_DIR,
     TMP_PREFIX,
     Processed,
@@ -125,7 +126,9 @@ def run_update(settings: Settings, source: Source) -> UpdateResult:
     }
     files = {entry.file for entry in state.values() if entry.file is not None}
     climate = evaluate(_read_all(measurements_dir, sorted(files)))
-    catalog = build_catalog(stations, files, climate, datetime.now(UTC))
+    file_by_station = latest_files(files)
+    write_atomic(data_dir / HISTORY_NAME, build_history(file_by_station, climate))
+    catalog = build_catalog(stations, file_by_station, climate, datetime.now(UTC))
     write_atomic(data_dir / CATALOG_NAME, catalog)
     save_state(data_dir, state)
 

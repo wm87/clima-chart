@@ -1,19 +1,31 @@
+import "@fontsource-variable/archivo/standard.css";
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.Default.css";
 import "leaflet.fullscreen/dist/Control.FullScreen.css";
 import "./style.css";
 
 import { CATALOG_RETRY_MS, DEFAULT_STATION_ID } from "./config.ts";
-import { findPlace, loadCatalog, loadSeries, NotFoundError, NotReadyError } from "./data/api.ts";
+import {
+  findPlace,
+  loadCatalog,
+  loadHistory,
+  loadSeries,
+  NotFoundError,
+  NotReadyError,
+} from "./data/api.ts";
 import { findNamesake, findStation, type Catalog, type Station } from "./domain/catalog.ts";
 import { nearestComparable, type Position } from "./domain/geo.ts";
+import { countMeasuring } from "./domain/history.ts";
+import { Journey } from "./journey/journey.ts";
 import { createMap } from "./map/createMap.ts";
 import { StationLayer } from "./map/stationLayer.ts";
+import type { GermanyScene } from "./scene/germanyScene.ts";
 import { stationFromUrl, writeStationToUrl } from "./map/urlState.ts";
 import { ChartPanel } from "./ui/chartPanel.ts";
 import { requireElement } from "./ui/dom.ts";
-import { formatCount, formatDistance } from "./ui/format.ts";
+import { describeDifference, formatCount, formatDistance } from "./ui/format.ts";
 import { renderHero } from "./ui/hero.ts";
+import { LifePanel } from "./ui/life.ts";
 import { Search } from "./ui/search.ts";
 import { setUpShareButton } from "./ui/share.ts";
 import { StationCard } from "./ui/stationCard.ts";
@@ -25,13 +37,21 @@ const card = new StationCard();
 const panel = new ChartPanel();
 const status = requireElement("status", HTMLParagraphElement);
 const workspace = requireElement("stationen", HTMLElement);
+const stage = requireElement("scene", HTMLDivElement);
 const layer = new StationLayer(createMap(requireElement("map", HTMLDivElement)), (station) => {
   void select(station).then(() => {
     card.reveal();
   });
 });
 
+/** So lange fährt die Kamera an den gesuchten Ort heran, bevor die Einzelheiten folgen. */
+const APPROACH_MS = 1500;
+/** Wie in style.css: Ab hier stehen Karte und Station untereinander. */
+const STACKED_LAYOUT = "(max-width: 960px)";
+
 let catalog: Catalog | null = null;
+let scene: GermanyScene | null = null;
+let journey: Journey | null = null;
 let pendingSelection: AbortController | null = null;
 
 function errorMessage(error: unknown): string {
@@ -57,7 +77,7 @@ async function select(station: Station, context?: string): Promise<void> {
   pendingSelection = selection;
 
   layer.highlight(station);
-  card.showStation(station, context);
+  card.showStation(station, catalog.stations, context);
   writeStationToUrl(station.id);
 
   if (station.file === null) {
@@ -85,12 +105,25 @@ async function select(station: Station, context?: string): Promise<void> {
   }
 }
 
-/** Zeigt ein Suchergebnis: Karte dorthin bewegen, Station laden und ins Bild holen. */
+/** Fährt im Modell an die Station heran, wenn es dafür sichtbar genug ist. */
+async function approach(station: Station): Promise<void> {
+  if (!scene || station.warming === null) return;
+  const animated = scene.isInView && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  requireElement("scene-pin", HTMLParagraphElement).textContent =
+    `${station.name}: ${describeDifference(station.warming)}`;
+  journey?.showToday();
+  scene.focus(station, animated);
+  if (animated) await new Promise((resolve) => setTimeout(resolve, APPROACH_MS));
+}
+
+/** Zeigt ein Suchergebnis: Modell und Karte dorthin bewegen, Station laden und ins Bild holen. */
 async function present(station: Station, message: string, context?: string): Promise<void> {
   layer.reveal(station);
-  await select(station, context);
   search.setMessage(message);
-  workspace.scrollIntoView();
+  await Promise.all([select(station, context), approach(station)]);
+  // Auf schmalen Bildschirmen steht die Station unter der Karte, gesucht ist aber das Ergebnis
+  if (matchMedia(STACKED_LAYOUT).matches) card.reveal("start");
+  else workspace.scrollIntoView();
 }
 
 async function showNearest(position: Position, origin: string): Promise<void> {
@@ -112,7 +145,8 @@ const search = new Search({
     const stations = catalog?.stations ?? [];
     const namesake = findNamesake(stations, query);
     // Ohne Vergleichsdaten hilft eine Station in der Nähe mehr als die gleichnamige
-    const station = findStation(stations, query) ?? (namesake?.comparable ? namesake : null);
+    const station =
+      findStation(stations, query) ?? (namesake && namesake.warming !== null ? namesake : null);
     if (station) {
       await present(station, `Station ${station.name} wird angezeigt.`);
       return;
@@ -134,6 +168,33 @@ const filter = new StationFilter((includeMissing) => {
 setUpShareButton((message) => {
   status.textContent = message;
 });
+
+/** Lädt das Modell nach; ohne WebGL oder Stationsdaten läuft die Zeitreise auch ohne. */
+async function showScene(journey: Journey, stations: readonly Station[]): Promise<void> {
+  const [histories, { GermanyScene }] = await Promise.all([
+    loadHistory(stations),
+    import("./scene/germanyScene.ts"),
+  ]);
+  journey.addStations((year) => countMeasuring(histories, year));
+  scene = GermanyScene.create({
+    canvas: requireElement("scene-canvas", HTMLCanvasElement),
+    surroundings: requireElement("hero", HTMLElement),
+    pin: requireElement("scene-pin", HTMLParagraphElement),
+    tooltip: requireElement("scene-tooltip", HTMLParagraphElement),
+    histories,
+    describe: ({ name }, year, anomaly) => {
+      const difference = describeDifference(anomaly);
+      return year === null ? `${name}: ${difference}` : `${name} ${year}: ${difference}`;
+    },
+    onSelect: (station) => void present(station, `Station ${station.name} wird angezeigt.`),
+  });
+  stage.hidden = !scene;
+  if (scene) {
+    journey.attach(scene);
+    scene.grow();
+  }
+  journey.autoplay();
+}
 
 /** Gibt dem Browser Zeit zum Zeichnen und Reagieren, bevor der nächste Schritt beginnt. */
 function nextTask(): Promise<void> {
@@ -159,9 +220,18 @@ async function waitForCatalog(): Promise<Catalog> {
 try {
   catalog = await waitForCatalog();
   const { climate, generatedAt, stations } = catalog;
-  renderHero(climate);
+  const warming = renderHero(climate);
   await nextTask();
+  if (warming) {
+    journey = new Journey(climate, warming);
+    showScene(journey, stations).catch((error: unknown) => {
+      console.warn("Das Modell ist nicht verfügbar:", error);
+      stage.hidden = true;
+    });
+    new LifePanel(climate);
+  }
   filter.setCounts(layer.setStations(stations));
+  filter.setScale(stations);
   await nextTask();
   search.setStations(stations);
   requireElement("data-date", HTMLElement).textContent = dateFormat.format(generatedAt);
@@ -170,7 +240,7 @@ try {
   const initial =
     stations.find(({ id }) => id === shared) ??
     stations.find(({ id }) => id === DEFAULT_STATION_ID) ??
-    stations.find(({ comparable, file }) => comparable || file !== null);
+    stations.find(({ file }) => file !== null);
   if (initial) {
     if (initial.id === shared && !location.hash) layer.reveal(initial);
     await select(initial);

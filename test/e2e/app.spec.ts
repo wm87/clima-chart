@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const DATA = new URL("./data/", import.meta.url);
 const PIXEL = Buffer.from(
@@ -41,6 +41,13 @@ async function search(page: Page, query: string): Promise<void> {
   await page.getByRole("button", { name: "Anzeigen", exact: true }).click();
 }
 
+/** Das Modell legt seine Auflösung fest, sobald es gezeichnet wird. */
+async function waitForModel(page: Page): Promise<Locator> {
+  const canvas = page.locator("#scene-canvas");
+  await expect(canvas).toHaveAttribute("width", /\d+/, { timeout: 15_000 });
+  return canvas;
+}
+
 const stationName = (page: Page) => page.locator("#station-name");
 
 let problems: string[];
@@ -64,13 +71,126 @@ test("zeigt die Erwärmung in Deutschland auf den ersten Blick", async ({ page }
   await expect(page.locator("#national-warming")).toHaveText(
     /1,9\s°C wärmer\s+war es in Deutschland 2016\S*2025 im Mittel als 1961\S*1990\./,
   );
-  const stripes = page.getByRole("slider", { name: /Klimastreifen Deutschland/ });
+  const stripes = page.getByRole("slider", { name: /Klimastreifen Deutschland, Jahr/ });
   await stripes.focus();
   await page.keyboard.press("Home");
   await expect(stripes).toHaveAttribute("aria-valuetext", /1951: 0,5\s°C kälter als 1961\S*1990/);
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
   await expect(stripes).toHaveAttribute("aria-valuetext", /1953: 0,5\s°C wärmer als 1961\S*1990/);
+});
+
+test("reist auf Knopfdruck durch die Jahre und lässt sich anhalten", async ({ page }) => {
+  await page.goto("./");
+  const hero = page.locator("#hero");
+  await expect(hero).toHaveAttribute("data-view", "today");
+  await page.getByRole("button", { name: "Zeitreise abspielen" }).click();
+  await expect(page.locator("#journey-note")).toHaveText(
+    /1951: 0,5\s°C kälter\s+Hier beginnt die Zeitreise, mit 2 Stationen/,
+  );
+  await expect(page.locator("#journey-year")).not.toHaveText("1951");
+  await page.getByRole("button", { name: "Anhalten" }).click();
+  const year = await page.locator("#journey-year").textContent();
+  await page.waitForTimeout(500);
+  await expect(page.locator("#journey-year")).toHaveText(year ?? "");
+
+  const stripes = page.getByRole("slider", { name: /Klimastreifen Deutschland, Jahr/ });
+  await stripes.press("End");
+  await expect(page.locator("#journey-note")).toHaveText(/2025: 1,9\s°C wärmer/);
+  await page.getByRole("button", { name: "Zeitreise abspielen" }).click();
+  await expect(page.locator("#journey-year")).toHaveText("1951");
+});
+
+test("spielt die Zeitreise mit Klang ab", async ({ page }) => {
+  await page.goto("./");
+  const sound = page.getByRole("button", { name: "Mit Klang" });
+  await sound.click();
+  await expect(sound).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Anhalten" })).toBeVisible();
+  await sound.click();
+  await expect(sound).toHaveAttribute("aria-pressed", "false");
+});
+
+test("öffnet eine Station mit einem Klick auf das Modell", async ({ page }) => {
+  await page.goto("./");
+  const model = await waitForModel(page);
+  await expect(stationName(page)).toHaveText("Hohenpeißenberg");
+  // Oberes Drittel des Modells: Dort ist Goldberg die nächste Station
+  const box = await model.boundingBox();
+  await model.click({
+    position: { x: (box?.width ?? 0) * 0.52, y: (box?.height ?? 0) * 0.3 },
+  });
+  await expect(stationName(page)).toHaveText("Goldberg");
+  await expect(stationName(page)).toBeInViewport();
+  await expect(page.locator("#scene-pin")).toHaveText(/Goldberg: 2,0\s°C wärmer/);
+});
+
+test("bleibt ohne WebGL vollständig benutzbar", async ({ page }) => {
+  await page.addInitScript(() => {
+    // Der Browser meldet jede WebGL-Anfrage als nicht unterstützt
+    Reflect.deleteProperty(window, "WebGL2RenderingContext");
+  });
+  await page.goto("./");
+  await expect(page.locator("#scene")).toBeHidden();
+  await page.getByRole("button", { name: "Zeitreise abspielen" }).click();
+  await expect(page.locator("#journey-note")).toHaveText(/1951: 0,5\s°C kälter/);
+  await search(page, "goldberg");
+  await expect(stationName(page)).toHaveText("Goldberg");
+});
+
+test("zeigt Klimastreifen und Zeitreise auch ohne die Daten für das Modell", async ({ page }) => {
+  await page.route("**/data/history.json", (route) => route.fulfill({ status: 404 }));
+  await page.goto("./");
+  await expect(page.locator("#scene")).toBeHidden();
+  const stripes = page.getByRole("slider", { name: /Klimastreifen Deutschland, Jahr/ });
+  await stripes.press("Home");
+  await expect(page.locator("#journey-note")).toHaveText(
+    /1951: 0,5\s°C kälter\s+Hier beginnt die Zeitreise\s*$/,
+  );
+});
+
+test("ordnet ein Leben in die Erwärmung ein", async ({ page }) => {
+  await page.goto("./");
+  const year = page.getByRole("spinbutton", { name: "Ihr Geburtsjahr" });
+  await expect(year).toHaveValue("1985");
+  await expect(page.locator(".life-statement")).toHaveText(
+    /1,7\s°C wärmer\s+ist es in Deutschland seit Ihrer Kindheit geworden: 2016\S*2025 im Mittel gegenüber 1985\S*1994\./,
+  );
+  await expect(page.locator("#life-facts")).toContainText("37 von 41");
+  await expect(page.locator("#life-facts")).toContainText("da wurden Sie 5");
+
+  await year.fill("2012");
+  await expect(page.locator(".life-statement")).toHaveText(
+    /Kein einziges\s+Ihrer Lebensjahre war so kühl wie das Mittel 1961\S*1990\./,
+  );
+  await page.getByRole("button", { name: "Ein Jahr später" }).click();
+  await expect(year).toHaveValue("2013");
+  await year.fill("1700");
+  await year.blur();
+  await expect(year).toHaveValue("1951");
+
+  await page.getByRole("slider", { name: /Geburtsjahr auswählen/ }).press("ArrowRight");
+  await expect(year).toHaveValue("1952");
+});
+
+test.describe("mit Bewegung", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
+  test("startet die Zeitreise von selbst und bietet das Anhalten an", async ({ page }) => {
+    await page.goto("./");
+    await page.getByRole("button", { name: "Anhalten" }).click({ timeout: 15_000 });
+    await expect(page.locator("#hero")).toHaveAttribute("data-view", "year");
+    await expect(page.getByRole("button", { name: "Zeitreise abspielen" })).toBeVisible();
+  });
+
+  test("fährt bei einer Suche erst an den Ort heran", async ({ page }) => {
+    await page.goto("./");
+    await waitForModel(page);
+    await search(page, "goldberg");
+    await expect(page.locator("#scene-pin")).toHaveText(/Goldberg: 2,0\s°C wärmer/);
+    await expect(stationName(page)).toHaveText("Goldberg");
+    await expect(stationName(page)).toBeInViewport();
+  });
 });
 
 test("richtet die Klimastreifen am übrigen Inhalt aus", async ({ page }) => {
@@ -116,6 +236,8 @@ test("führt von einem Ort zur nächsten vergleichbaren Station", async ({ page 
   await expect(page.locator("#station-context")).toHaveText(
     /Nächste Station zu Rostock, 54\s?km entfernt/,
   );
+
+  await expect(stationName(page)).toBeInViewport({ ratio: 1 });
 
   // Aachen hat eine gleichnamige Station, aber ohne Messdaten
   await search(page, "Aachen");

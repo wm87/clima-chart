@@ -24,13 +24,19 @@ export function distanceKm(a: Position, b: Position): number {
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
 }
 
-/** Nächste Station, deren Messreihe einen Vergleich mit der Referenzperiode erlaubt. */
-export function nearestComparable(stations: readonly Station[], position: Position): Nearby | null {
+export function nearestStation(stations: readonly Station[], position: Position): Nearby | null {
   let nearest: Nearby | null = null;
   for (const station of stations) {
-    if (!station.comparable) continue;
     const kilometers = distanceKm(position, station);
     if (!nearest || kilometers < nearest.kilometers) nearest = { station, kilometers };
   }
   return nearest;
+}
+
+/** Nächste Station, deren Messreihe einen Vergleich mit der Referenzperiode erlaubt. */
+export function nearestComparable(stations: readonly Station[], position: Position): Nearby | null {
+  return nearestStation(
+    stations.filter(({ warming }) => warming !== null),
+    position,
+  );
 }

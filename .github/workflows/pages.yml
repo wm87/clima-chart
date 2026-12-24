@@ -57,7 +57,7 @@ jobs:
       - name: Daten zur Anwendung legen
         run: |
           mkdir -p dist/data
-          cp -r pages-data/catalog.json pages-data/measurements dist/data/
+          cp -r pages-data/catalog.json pages-data/history.json pages-data/measurements dist/data/
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist
@@ -78,7 +78,7 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
       - name: Veröffentlichte Seite prüfen
         run: |
-          for path in "" data/catalog.json; do
+          for path in "" data/catalog.json data/history.json; do
             curl --fail --silent --show-error --output /dev/null \
               --retry 6 --retry-delay 10 --retry-all-errors "${PAGE_URL}${path}"
           done

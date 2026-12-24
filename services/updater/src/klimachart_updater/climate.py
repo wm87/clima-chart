@@ -25,8 +25,10 @@ MIN_RECENT_YEARS = 8
 class Climate:
     stations: int
     anomalies: Mapping[int, float]
-    comparable: frozenset[str]
-    """Messdateien, die Referenzperiode und jüngstes Jahrzehnt ausreichend abdecken."""
+    history: Mapping[str, Mapping[int, float]]
+    """Abweichung je Messdatei und Jahr, soweit die Referenzperiode ausreichend abgedeckt ist."""
+    warming: Mapping[str, float]
+    """Erwärmung je Messdatei, die zusätzlich das jüngste Jahrzehnt ausreichend abdeckt."""
 
 
 def read_temperatures(measurements: str) -> dict[int, float]:
@@ -39,28 +41,33 @@ def read_temperatures(measurements: str) -> dict[int, float]:
     return temperatures
 
 
+def _recent(anomalies: Mapping[int, float], last_year: int) -> list[float]:
+    first_year = last_year - RECENT_YEARS + 1
+    return [value for year, value in anomalies.items() if first_year <= year <= last_year]
+
+
 def evaluate(files: Mapping[str, str], min_stations: int = MIN_STATIONS_PER_YEAR) -> Climate:
     by_year: dict[int, list[float]] = defaultdict(list)
-    with_baseline = {}
+    history: dict[str, dict[int, float]] = {}
     for name, content in files.items():
         temperatures = read_temperatures(content)
         baseline = [temperatures[year] for year in BASELINE if year in temperatures]
         if len(baseline) < MIN_BASELINE_YEARS:
             continue
-        with_baseline[name] = temperatures
         reference = fmean(baseline)
-        for year, temperature in temperatures.items():
-            by_year[year].append(temperature - reference)
+        history[name] = {year: value - reference for year, value in temperatures.items()}
+        for year, anomaly in history[name].items():
+            by_year[year].append(anomaly)
     anomalies = {
         year: round(fmean(values), 2)
         for year, values in sorted(by_year.items())
         if year >= FIRST_YEAR and len(values) >= min_stations
     }
     last_year = max(by_year, default=0)
-    recent = range(last_year - RECENT_YEARS + 1, last_year + 1)
-    comparable = frozenset(
-        name
-        for name, temperatures in with_baseline.items()
-        if sum(year in temperatures for year in recent) >= MIN_RECENT_YEARS
-    )
-    return Climate(len(with_baseline), anomalies, comparable)
+    warming = {
+        # Endet eine Messreihe etwas früher, zählt ihr eigenes letztes Jahrzehnt
+        name: round(fmean(_recent(values, max(values))), 2)
+        for name, values in history.items()
+        if len(_recent(values, last_year)) >= MIN_RECENT_YEARS
+    }
+    return Climate(len(history), anomalies, history, warming)

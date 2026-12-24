@@ -1,5 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#0f766e"/>
-  <path d="M17 43h30M22 37l8-10 7 6 8-13" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
-  <circle cx="45" cy="20" r="3" fill="#fbbf24"/>
+  <clipPath id="shape"><path d="M32 2 58 17v30L32 62 6 47V17z"/></clipPath>
+  <g clip-path="url(#shape)">
+    <path fill="#2171b5" d="M0 0h17v64H0z"/>
+    <path fill="#9ecae1" d="M17 0h10v64H17z"/>
+    <path fill="#fdd7c8" d="M27 0h10v64H27z"/>
+    <path fill="#fb6a4a" d="M37 0h10v64H37z"/>
+    <path fill="#cb181d" d="M47 0h17v64H47z"/>
+  </g>
 </svg>

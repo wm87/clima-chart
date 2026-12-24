@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 CATALOG_NAME = "catalog.json"
+HISTORY_NAME = "history.json"
 STATE_NAME = ".state.json"
 MEASUREMENTS_DIR = "measurements"
 TMP_PREFIX = ".tmp-"

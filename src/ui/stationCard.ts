@@ -1,4 +1,4 @@
-import type { Station } from "../domain/catalog.ts";
+import { warmingRank, type Station } from "../domain/catalog.ts";
 import {
   extremes,
   stationWarming,
@@ -11,6 +11,7 @@ import { requireElement } from "./dom.ts";
 import {
   continueComparison,
   describeDifference,
+  formatCount,
   formatElevation,
   formatPeriod,
   formatPrecipitation,
@@ -33,6 +34,7 @@ export class StationCard {
   readonly #meta = requireElement("station-meta", HTMLParagraphElement);
   readonly #difference = requireElement("station-difference", HTMLElement);
   readonly #insight = requireElement("station-insight", HTMLParagraphElement);
+  readonly #rank = requireElement("station-rank", HTMLParagraphElement);
   readonly #figure = requireElement("station-stripes", HTMLElement);
   readonly #records = requireElement("station-records", HTMLDListElement);
   readonly #actions = requireElement("station-actions", HTMLDivElement);
@@ -42,7 +44,11 @@ export class StationCard {
    * Zeigt sofort, was der Katalog weiß; die Messwerte folgen mit `showSeries`.
    * `context` erklärt, warum gerade diese Station erscheint.
    */
-  showStation(station: Station, context = "Ausgewählte Station"): void {
+  showStation(
+    station: Station,
+    stations: readonly Station[],
+    context = "Ausgewählte Station",
+  ): void {
     this.#context.textContent = context;
     this.#name.textContent = station.name;
     this.#meta.textContent = [
@@ -52,6 +58,11 @@ export class StationCard {
     ]
       .filter(Boolean)
       .join(" · ");
+    const place = warmingRank(stations, station);
+    this.#rank.hidden = !place;
+    if (place) {
+      this.#rank.textContent = `Platz ${formatCount(place.rank)} von ${formatCount(place.total)} vergleichbaren Stationen, die stärkste Erwärmung zuerst.`;
+    }
   }
 
   showSeries(station: Station, records: readonly YearRecord[], baseline: Period): void {
@@ -85,8 +96,8 @@ export class StationCard {
   }
 
   /** Bringt die Karte ins Bild, falls sie auf kleinen Bildschirmen darunter liegt. */
-  reveal(): void {
-    this.#element.scrollIntoView({ block: "nearest" });
+  reveal(block: ScrollLogicalPosition = "nearest"): void {
+    this.#element.scrollIntoView({ block });
   }
 
   #renderRecords(records: readonly YearRecord[]): void {

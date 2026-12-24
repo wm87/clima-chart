@@ -8,6 +8,7 @@ const CONTENT_SECURITY_POLICY = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self'",
+  "font-src 'self'",
   "img-src 'self' data: https://tile.openstreetmap.org",
   "connect-src 'self' https://nominatim.openstreetmap.org",
   "base-uri 'none'",

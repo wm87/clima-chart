@@ -81,11 +81,11 @@ test("colours stripes from blue to red with a neutral centre", () => {
   assert.equal(stripeColor(-9), "#08306b");
   assert.equal(stripeColor(0), "#e9eef2");
   assert.equal(stripeColor(9), "#67000d");
-  assert.equal(stripeColor(null), "#d5dce1");
+  assert.equal(stripeColor(null), "#33434f");
 });
 
 test("finds the nearest comparable station", () => {
-  const closer = { ...goldberg, id: "2", lat: 54.0, comparable: false };
+  const closer = { ...goldberg, id: "2", lat: 54.0, warming: null };
   const rostock = { lat: 54.09, lon: 12.1 };
   const nearest = nearestComparable([closer, goldberg], rostock);
   assert.equal(nearest?.station, goldberg);

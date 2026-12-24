@@ -50,7 +50,7 @@ def test_first_run_publishes_catalog_and_measurements(
         "lon": 8.8493,
         "file": AACH,
         "period": [1931, 1933],
-        "comparable": False,
+        "warming": None,
     }
     assert stations["00044"]["name"] == "Großenkneten"
     assert stations["00044"]["file"] is None
@@ -60,6 +60,8 @@ def test_first_run_publishes_catalog_and_measurements(
         "stations": 0,
         "anomalies": [],
     }
+    history = json.loads((settings.data_dir / "history.json").read_text(encoding="utf-8"))
+    assert history == {"version": catalog(settings)["version"], "stations": {}}
 
 
 def test_unchanged_archives_are_not_downloaded_again(

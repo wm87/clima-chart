@@ -21,6 +21,7 @@
     "test": "npm run check"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "5.3.1",
     "chart.js": "4.6.3",
     "leaflet": "1.9.4",
     "leaflet.fullscreen": "5.3.3",

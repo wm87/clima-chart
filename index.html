@@ -8,7 +8,8 @@
       name="description"
       content="Finden Sie heraus, wie stark es in Ihrer Nähe wärmer geworden ist: Messwerte von über 1.100 Wetterstationen des Deutschen Wetterdienstes, Jahr für Jahr."
     />
-    <meta name="theme-color" content="#f3f6f8" />
+    <meta name="theme-color" content="#07111a" />
+    <meta name="color-scheme" content="dark" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="KlimaChart" />
     <meta property="og:locale" content="de_DE" />
@@ -20,9 +21,19 @@
     <meta property="og:image" content="https://wm87.github.io/clima-chart/images/social.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Klimastreifen für Deutschland seit 1881" />
+    <meta
+      property="og:image:alt"
+      content="Deutschland als rotes Relief aus Säulen, darunter die Klimastreifen seit 1881"
+    />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/images/favicon.svg" />
+    <link
+      rel="preload"
+      href="/node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
@@ -32,8 +43,14 @@
       <a class="brand" href="./">
         <span class="brand-symbol" aria-hidden="true">
           <svg viewBox="0 0 40 40" focusable="false">
-            <path d="M7 29V19h5v10M17 29V12h5v17M27 29V7h5v22" />
-            <path d="M6 33h28" />
+            <clipPath id="brand-shape"><path d="M20 2 35.6 11v18L20 38 4.4 29V11z" /></clipPath>
+            <g clip-path="url(#brand-shape)">
+              <path fill="#2171b5" d="M0 0h11v40H0z" />
+              <path fill="#9ecae1" d="M11 0h6v40h-6z" />
+              <path fill="#fdd7c8" d="M17 0h6v40h-6z" />
+              <path fill="#fb6a4a" d="M23 0h6v40h-6z" />
+              <path fill="#cb181d" d="M29 0h11v40H29z" />
+            </g>
           </svg>
         </span>
         <strong>KlimaChart</strong>
@@ -41,59 +58,105 @@
       <nav class="primary-nav" aria-label="Hauptnavigation">
         <a href="#stationen">Karte</a>
         <a href="#verlauf">Verlauf</a>
+        <a href="#leben">Ihr Leben</a>
         <a href="#methode">Methode</a>
       </nav>
     </header>
 
     <main id="inhalt" tabindex="-1">
-      <section class="hero shell" aria-labelledby="hero-title">
-        <div class="hero-copy">
-          <p class="eyebrow">Klimawandel in Deutschland</p>
-          <h1 id="hero-title">Wie stark hat sich <span>Ihr Ort</span> erwärmt?</h1>
-          <p class="hero-description">
-            Hunderte Wetterstationen messen seit Jahrzehnten, manche seit über 200 Jahren. Geben Sie
-            Ihren Ort ein und sehen Sie, was sich dort verändert hat.
-          </p>
-          <form id="search" class="search" role="search" aria-busy="true">
-            <label for="search-query">Ort, Postleitzahl oder Station</label>
-            <div class="search-row">
-              <input
-                id="search-query"
-                name="q"
-                type="text"
-                list="search-options"
-                placeholder="Zum Beispiel Rostock"
-                autocomplete="off"
-                enterkeyhint="search"
-                required
-              />
-              <datalist id="search-options"></datalist>
-              <button type="submit" class="button button--primary" disabled>Anzeigen</button>
-              <button id="locate" type="button" class="button" disabled>
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
-                  <circle cx="12" cy="12" r="5" />
+      <section id="hero" class="hero" data-view="today" aria-labelledby="hero-title">
+        <div class="hero-stage shell">
+          <div class="hero-copy">
+            <h1 id="hero-title">Wie stark hat sich Ihr&nbsp;Ort erwärmt?</h1>
+            <p class="hero-description">
+              Hunderte Wetterstationen messen seit Jahrzehnten, manche seit über 200 Jahren. Geben
+              Sie Ihren Ort ein oder wählen Sie ihn direkt im Modell.
+            </p>
+            <form id="search" class="search" role="search" aria-busy="true">
+              <label for="search-query">Ort, Postleitzahl oder Station</label>
+              <div class="search-row">
+                <input
+                  id="search-query"
+                  name="q"
+                  type="text"
+                  list="search-options"
+                  placeholder="Zum Beispiel Rostock"
+                  autocomplete="off"
+                  enterkeyhint="search"
+                  required
+                />
+                <datalist id="search-options"></datalist>
+                <button type="submit" class="button button--primary" disabled>Anzeigen</button>
+                <button id="locate" type="button" class="button" disabled>
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+                    <circle cx="12" cy="12" r="5" />
+                  </svg>
+                  In meiner Nähe
+                </button>
+              </div>
+              <p class="search-examples">
+                Oder direkt zu:
+                <button type="button" data-example disabled>Zugspitze</button>
+                <button type="button" data-example disabled>Helgoland</button>
+                <button type="button" data-example disabled>Potsdam</button>
+              </p>
+              <p id="search-message" class="search-message" role="status"></p>
+            </form>
+          </div>
+
+          <div id="scene" class="scene">
+            <p id="journey-year" class="scene-year" aria-hidden="true"></p>
+            <canvas
+              id="scene-canvas"
+              role="img"
+              aria-label="Deutschland als Relief aus Säulen. Je höher und röter eine Säule, desto stärker ist es dort wärmer als im Mittel 1961 bis 1990."
+            ></canvas>
+            <p id="scene-pin" class="scene-label scene-label--pin" aria-hidden="true" hidden></p>
+            <p id="scene-tooltip" class="scene-label" aria-hidden="true" hidden></p>
+          </div>
+        </div>
+
+        <div class="journey shell">
+          <div class="journey-bar">
+            <div class="hero-number">
+              <div id="national-warming" aria-hidden="true">
+                <strong id="national-difference">&nbsp;</strong>
+                <p id="national-comparison"></p>
+              </div>
+              <div id="journey-note" aria-hidden="true">
+                <strong id="journey-difference">&nbsp;</strong>
+                <p id="journey-detail"></p>
+              </div>
+            </div>
+            <div id="journey-controls" class="journey-controls" hidden>
+              <button id="journey-play" type="button" class="button">
+                <svg
+                  class="icon icon--play"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path class="icon-play" d="M8 5.5v13l10.5-6.5z" />
+                  <path class="icon-pause" d="M8.5 6v12M15.5 6v12" />
                 </svg>
-                In meiner Nähe
+                <span id="journey-play-label">Zeitreise abspielen</span>
+              </button>
+              <button id="journey-sound" type="button" class="button" aria-pressed="false">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M4.5 9.5v5H8l4.5 4v-13L8 9.5z" />
+                  <path
+                    class="icon-waves"
+                    d="M16 9.2a4 4 0 0 1 0 5.6M18.6 6.6a7.6 7.6 0 0 1 0 10.8"
+                  />
+                </svg>
+                Mit Klang
               </button>
             </div>
-            <p class="search-examples">
-              Oder direkt zu:
-              <button type="button" data-example disabled>Zugspitze</button>
-              <button type="button" data-example disabled>Helgoland</button>
-              <button type="button" data-example disabled>Potsdam</button>
-            </p>
-            <p id="search-message" class="search-message" role="status"></p>
-          </form>
-        </div>
-
-        <div id="national-warming" class="hero-number" aria-hidden="true">
-          <strong id="national-difference">&nbsp;</strong>
-          <p id="national-comparison"></p>
+          </div>
+          <figure id="national-stripes" class="stripes stripes--hero"></figure>
         </div>
       </section>
-
-      <figure id="national-stripes" class="stripes stripes--hero shell"></figure>
 
       <section id="stationen" class="workspace shell" aria-labelledby="map-heading">
         <div class="card map-card">
@@ -106,8 +169,11 @@
           <div id="map" role="region" aria-label="Karte der Wetterstationen"></div>
           <div class="map-footer">
             <ul class="legend">
-              <li><span class="legend-dot legend-dot--available"></span>Messdaten vorhanden</li>
-              <li><span class="legend-dot legend-dot--selected"></span>Ausgewählt</li>
+              <li>
+                <span id="legend-scale" class="legend-scale" aria-hidden="true"></span>
+                <span id="legend-range">Erwärmung</span>
+              </li>
+              <li><span class="legend-dot legend-dot--plain"></span>Ohne Vergleich</li>
               <li id="legend-missing" hidden>
                 <span class="legend-dot legend-dot--missing"></span>Ohne Messdaten
               </li>
@@ -120,11 +186,12 @@
         </div>
 
         <section id="station-card" class="card station-card" aria-labelledby="station-name">
-          <p id="station-context" class="eyebrow">Ausgewählte Station</p>
+          <p id="station-context" class="station-context">Ausgewählte Station</p>
           <h2 id="station-name">Messdaten werden geladen …</h2>
           <p id="station-meta" class="station-meta"></p>
           <strong id="station-difference" class="station-difference" hidden></strong>
           <p id="station-insight" class="station-insight"></p>
+          <p id="station-rank" class="station-rank" hidden></p>
           <figure id="station-stripes" class="stripes" hidden></figure>
           <dl id="station-records" class="records"></dl>
           <div id="station-actions" class="station-actions" hidden>
@@ -142,7 +209,6 @@
       <section id="verlauf" class="shell" aria-labelledby="chart-heading">
         <div class="card chart-card">
           <div class="card-heading">
-            <p class="eyebrow">Jahr für Jahr</p>
             <h2 id="chart-heading">Verlauf: <span id="chart-station"></span></h2>
           </div>
           <p id="chart-message" class="chart-message" hidden></p>
@@ -194,6 +260,26 @@
         </div>
       </section>
 
+      <section id="leben" class="life shell" aria-labelledby="life-heading">
+        <div class="life-heading">
+          <h2 id="life-heading">Wie viel davon haben Sie erlebt?</h2>
+          <div class="birth-year">
+            <label for="birth-year">Ihr Geburtsjahr</label>
+            <button type="button" data-birth-step="-1" aria-label="Ein Jahr früher">−</button>
+            <input id="birth-year" type="number" inputmode="numeric" step="1" required />
+            <button type="button" data-birth-step="1" aria-label="Ein Jahr später">+</button>
+          </div>
+        </div>
+        <figure id="life-stripes" class="stripes stripes--life"></figure>
+        <div class="life-result">
+          <p class="life-statement">
+            <strong id="life-difference"></strong>
+            <span id="life-summary"></span>
+          </p>
+          <dl id="life-facts" class="life-facts"></dl>
+        </div>
+      </section>
+
       <section id="methode" class="method shell" aria-labelledby="method-heading">
         <h2 id="method-heading">Woher die Zahlen kommen</h2>
         <div class="method-grid">
@@ -217,7 +303,8 @@
             <h3>Eingeordnet</h3>
             <p>
               Umzüge einer Station, neue Geräte oder dichtere Bebauung können einzelne Reihen
-              beeinflussen. KlimaChart zeigt Messwerte und erstellt keine Prognosen.
+              beeinflussen. Zwischen den Stationen schätzt das Modell die Werte aus den nächsten
+              Messungen. KlimaChart erstellt keine Prognosen.
             </p>
           </div>
         </div>

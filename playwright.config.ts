@@ -16,6 +16,10 @@ export default defineConfig({
   use: {
     baseURL: baseURL ?? PREVIEW_URL,
     trace: "retain-on-failure",
+    // Bewegung prüfen eigene Tests, alle anderen laufen ohne Wartezeiten
+    contextOptions: { reducedMotion: "reduce" },
+    // Rechner ohne Grafikkarte zeichnen das Modell mit dem Prozessor
+    launchOptions: { args: ["--enable-unsafe-swiftshader"] },
     // PLAYWRIGHT_CHANNEL=msedge oder chrome nutzt einen installierten Browser
     ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
   },

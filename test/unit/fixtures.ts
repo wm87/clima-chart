@@ -10,7 +10,7 @@ export const goldberg: Station = {
   lon: 12.103,
   file: "produkt_klima_jahr_19470101_20251231_01694.csv",
   period: [1947, 2025],
-  comparable: true,
+  warming: 2.1,
 };
 
 /** Messreihe mit gleichbleibender Temperatur und einzelnen Abweichungen davon. */

@@ -7,6 +7,7 @@ export interface ClusterGroup extends L.FeatureGroup {
 
 export interface Cluster {
   getChildCount(): number;
+  getAllChildMarkers(): L.Marker[];
 }
 
 interface ClusterGroupOptions {

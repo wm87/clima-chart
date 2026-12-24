@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { findNamesake, findStation, parseCatalog, type Station } from "../../src/domain/catalog.ts";
 import { goldberg } from "./fixtures.ts";
 
-const closed: Station = { ...goldberg, id: "01693", file: null, period: null, comparable: false };
+const closed: Station = { ...goldberg, id: "01693", file: null, period: null, warming: null };
 const aach: Station = { ...goldberg, id: "00001", name: "Aach", elevation: null };
 const climate = {
   baseline: [1961, 1990],
@@ -14,7 +14,7 @@ const climate = {
   ],
 };
 const valid = {
-  version: 2,
+  version: 3,
   generatedAt: "2026-12-23T13:00:00+00:00",
   climate,
   stations: [goldberg, closed],

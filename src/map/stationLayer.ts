@@ -1,26 +1,45 @@
 import L from "leaflet";
 import type { Station } from "../domain/catalog.ts";
-import { formatCount, formatPeriod } from "../ui/format.ts";
+import { describeDifference, formatCount, formatPeriod } from "../ui/format.ts";
 import type { StationCounts } from "../ui/stationFilter.ts";
+import { stripeColor } from "../ui/stripes.ts";
 import { createClusterGroup, type Cluster } from "./clusterGroup.ts";
 
 const FOCUS_ZOOM = 10;
 
-function clusterIcon(cluster: Cluster): L.DivIcon {
-  const count = cluster.getChildCount();
-  const size = count < 10 ? "small" : count < 100 ? "medium" : "large";
-  return L.divIcon({
-    className: `marker-cluster marker-cluster-${size}`,
-    html: `<div><span>${formatCount(count)}</span></div>`,
-    iconSize: [40, 40],
-  });
+/** Marker, der weiß, wie stark sich seine Station erwärmt hat. */
+type StationMarker = L.Marker & { warming: number | null };
+
+function mean(values: readonly number[]): number | null {
+  return values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 }
 
-function stationIcon(state: "available" | "missing" | "selected"): L.DivIcon {
-  const size = state === "selected" ? 26 : 24;
+/** Der Ring einer Gruppe zeigt die mittlere Erwärmung ihrer Stationen. */
+function clusterIcon(cluster: Cluster): L.DivIcon {
+  const count = cluster.getChildCount();
+  const markers = cluster.getAllChildMarkers() as StationMarker[];
+  const warming = mean(markers.flatMap((marker) => marker.warming ?? []));
+  const badge = document.createElement("span");
+  badge.className = "station-group";
+  badge.textContent = formatCount(count);
+  if (warming !== null) badge.style.borderColor = stripeColor(warming);
+  const size = count < 10 ? 34 : count < 100 ? 40 : 48;
+  return L.divIcon({ className: "station-group-icon", html: badge, iconSize: [size, size] });
+}
+
+function stationIcon(station: Station, selected = false): L.DivIcon {
+  const pin = document.createElement("span");
+  pin.className = "station-pin";
+  if (selected) pin.classList.add("station-pin--selected");
+  if (station.file === null) pin.classList.add("station-pin--missing");
+  if (station.warming !== null) {
+    pin.classList.add("station-pin--comparable");
+    pin.style.backgroundColor = stripeColor(station.warming);
+  }
+  const size = selected ? 30 : 24;
   return L.divIcon({
     className: "station-pin-icon",
-    html: `<span class="station-pin station-pin--${state}"></span>`,
+    html: pin,
     iconSize: [size, size],
     tooltipAnchor: [0, -size / 2],
   });
@@ -28,7 +47,8 @@ function stationIcon(state: "available" | "missing" | "selected"): L.DivIcon {
 
 function describeStation(station: Station): string {
   const data = station.period ? `Messungen ${formatPeriod(station.period)}` : "keine Messdaten";
-  return [station.name, station.state, data].join(" · ");
+  const warming = station.warming === null ? [] : [describeDifference(station.warming)];
+  return [station.name, station.state, ...warming, data].join(" · ");
 }
 
 export class StationLayer {
@@ -72,7 +92,7 @@ export class StationLayer {
     this.#selected = station;
     if (previous) this.#updateAccessibility(previous);
     this.#updateAccessibility(station);
-    this.#pin.setIcon(stationIcon("selected")).setLatLng([station.lat, station.lon]);
+    this.#pin.setIcon(stationIcon(station, true)).setLatLng([station.lat, station.lon]);
     this.#pin.addTo(this.#map);
   }
 
@@ -83,9 +103,10 @@ export class StationLayer {
   }
 
   #createMarker(station: Station): L.Marker {
-    const marker = L.marker([station.lat, station.lon], {
-      icon: stationIcon(station.file ? "available" : "missing"),
-    });
+    const marker = Object.assign(
+      L.marker([station.lat, station.lon], { icon: stationIcon(station) }),
+      { warming: station.warming },
+    );
     marker.bindTooltip(
       () => {
         const tooltip = document.createElement("span");

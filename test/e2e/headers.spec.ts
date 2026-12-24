@@ -5,6 +5,7 @@ test.skip(!process.env.BASE_URL, "Header setzt nur der Nginx-Container");
 const CACHING = [
   ["/", "no-cache"],
   ["/data/catalog.json", "no-cache"],
+  ["/data/history.json", "no-cache"],
   ["/images/favicon.svg", "public, max-age=86400"],
 ] as const;
 
