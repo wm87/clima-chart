@@ -15,6 +15,7 @@ import {
 import { decadeMeans, periodMean, type Period } from "../domain/insights.ts";
 import type { YearRecord } from "../domain/series.ts";
 import {
+  comparisonWord,
   describeDifference,
   formatPeriod,
   formatPrecipitation,
@@ -222,9 +223,8 @@ export class ClimateCharts {
               footer: (items) => {
                 const value = items.find(({ datasetIndex }) => datasetIndex === 1)?.parsed.y;
                 if (reference === null || value === null || value === undefined) return "";
-                const difference = describeDifference(value - reference);
-                const relation = difference === "genauso warm" ? "wie" : "als";
-                return `${difference} ${relation} ${formatPeriod(baseline)}`;
+                const difference = value - reference;
+                return `${describeDifference(difference)} ${comparisonWord(difference)} ${formatPeriod(baseline)}`;
               },
             },
           },

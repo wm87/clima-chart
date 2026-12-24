@@ -49,13 +49,18 @@ export function describeDifference(difference: number): string {
   return `${formatTemperature(Math.abs(rounded))} ${rounded > 0 ? "wärmer" : "kälter"}`;
 }
 
+/** Vergleichswort zur Abweichung: „genauso warm wie“, aber „wärmer als“. */
+export function comparisonWord(difference: number): "wie" | "als" {
+  return describeDifference(difference) === "genauso warm" ? "wie" : "als";
+}
+
 /** Setzt eine Abweichung fort: „2,2 °C wärmer“ + „war es hier 2016–2025 im Mittel als 1961–1990.“ */
 export function continueComparison(
   { recent, difference }: Warming,
   baseline: Period,
   place: string,
 ): string {
-  const relation = describeDifference(difference) === "genauso warm" ? "wie" : "als";
+  const relation = comparisonWord(difference);
   return `war es ${place} ${formatPeriod(recent)} im Mittel ${relation} ${formatPeriod(baseline)}.`;
 }
 

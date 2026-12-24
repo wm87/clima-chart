@@ -11,6 +11,7 @@ import {
 } from "../../src/domain/insights.ts";
 import {
   continueComparison,
+  comparisonWord,
   describeDifference,
   describeSeries,
   formatDistance,
@@ -100,6 +101,8 @@ test("puts results into plain language", () => {
   assert.equal(describeDifference(1.94), `1,9${nbsp}°C wärmer`);
   assert.equal(describeDifference(-1.6), `1,6${nbsp}°C kälter`);
   assert.equal(describeDifference(0.04), "genauso warm");
+  assert.equal(comparisonWord(-0.04), "wie");
+  assert.equal(comparisonWord(0.05), "als");
   assert.equal(
     continueComparison({ recent: [2016, 2025], difference: 1.9 }, BASELINE, "hier"),
     `war es hier 2016${dash}2025 im Mittel als 1961${dash}1990.`,

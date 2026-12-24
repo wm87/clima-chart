@@ -2,7 +2,7 @@ import type { Climate, YearAnomaly } from "../domain/catalog.ts";
 import type { Warming } from "../domain/insights.ts";
 import { findMoments, type MomentKind } from "../domain/moments.ts";
 import { requireElement } from "../ui/dom.ts";
-import { describeDifference, formatCount, formatPeriod } from "../ui/format.ts";
+import { comparisonWord, describeDifference, formatCount, formatPeriod } from "../ui/format.ts";
 import { Stripes, stripeColor } from "../ui/stripes.ts";
 import { ClimateSound } from "./sound.ts";
 
@@ -220,7 +220,7 @@ export class Journey {
     this.#showDigits(year);
     this.#hero.style.setProperty("--glow", stripeColor(anomaly));
     this.#difference.textContent = `${year}: ${describeDifference(anomaly)}`;
-    this.#detail.textContent = this.#describeMoment(year) ?? this.#describeYear(year);
+    this.#detail.textContent = this.#describeMoment(year) ?? this.#describeYear(year, anomaly);
     this.#stripes.show(year);
     this.#stripes.dim([year + 1, this.#lastYear]);
     this.#scene?.showYear(year);
@@ -241,8 +241,8 @@ export class Journey {
     });
   }
 
-  #describeYear(year: number): string {
-    const comparison = `als ${formatPeriod(this.#climate.baseline)}`;
+  #describeYear(year: number, anomaly: number): string {
+    const comparison = `${comparisonWord(anomaly)} ${formatPeriod(this.#climate.baseline)}`;
     const count = this.#measuring(year);
     return count > 0 ? `${comparison}, gemessen an ${formatCount(count)} Stationen` : comparison;
   }

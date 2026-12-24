@@ -1,5 +1,5 @@
 import type { Period, StripeValue } from "../domain/insights.ts";
-import { describeDifference, formatPeriod } from "./format.ts";
+import { comparisonWord, describeDifference, formatPeriod } from "./format.ts";
 
 const SVG = "http://www.w3.org/2000/svg";
 /** Ab dieser Abweichung ist die Farbe voll gesättigt; für alle Orte gleich, damit sie vergleichbar sind. */
@@ -208,7 +208,7 @@ export class Stripes {
     if (!this.#content || !value) return "";
     if (value.anomaly === null) return `${value.year}: kein Messwert`;
     const difference = describeDifference(value.anomaly);
-    const relation = difference === "genauso warm" ? "wie" : "als";
+    const relation = comparisonWord(value.anomaly);
     const reference = this.#content.baseline
       ? `${relation} ${formatPeriod(this.#content.baseline)}`
       : `${relation} im Mittel dieser Station`;
