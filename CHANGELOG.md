@@ -8,7 +8,10 @@ Alle nennenswerten Änderungen stehen in dieser Datei. Das Format folgt
 
 ### Hinzugefügt
 
-- Startbereich mit Klimastreifen und mittlerer Erwärmung in Deutschland seit 1881
+- Zeitreise von 1881 bis heute: Deutschland als 3D-Relief, gesteuert über die Klimastreifen, auf Wunsch mit Klang
+- „Wie viel davon haben Sie erlebt?“ ordnet das eigene Geburtsjahr in die Erwärmung ein
+- Startbereich mit der mittleren Erwärmung in Deutschland; die Suche fährt im Modell an den Ort heran
+- Karte und Stationsgruppen zeigen die Erwärmung als Farbe, jede Station ihren Rang
 - Vergleich mit 1961–1990, Klimastreifen und Rekordjahre zu jeder Station
 - Eine Suche für Ort, Postleitzahl und Station sowie „In meiner Nähe“
 - Teilbare Links zu jeder Station mit Vorschaubild, Werte als CSV-Download
@@ -29,7 +32,7 @@ Alle nennenswerten Änderungen stehen in dieser Datei. Das Format folgt
 - Temperatur und Niederschlag stehen in getrennten Diagrammen, dazu das Zehnjahresmittel
 - Beim Öffnen ist schon eine Station ausgewählt, die Auswahl steht neben der Karte
 - Kartenlinks behalten ihr Format, Maßstab und Koordinatenanzeige sind neu umgesetzt
-- Einheitliche Gestaltung mit größerer Schrift; Stationen ohne Messdaten sind zunächst ausgeblendet
+- Dunkle, einheitliche Gestaltung mit eigener Schrift, in der nur die Messwerte farbig sind; Stationen ohne Messdaten sind zunächst ausgeblendet
 
 ### Behoben
 

@@ -16,7 +16,10 @@
 [Schnellstart](#schnellstart) · [Architektur](docs/architecture.md) · [Mitwirken](CONTRIBUTING.md) · [Änderungen](CHANGELOG.md)
 
 <a href="https://wm87.github.io/clima-chart/">
-  <img src="docs/assets/dashboard-overview.png" alt="KlimaChart: Klimastreifen für Deutschland seit 1881, Stationskarte und Temperaturverlauf" width="820" />
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/dashboard-overview.png" />
+    <img src="docs/assets/journey.webp" alt="Zeitreise in KlimaChart: Deutschland als Relief aus Säulen, das sich von 1881 bis 2025 von Blau nach Rot verfärbt und hebt" width="900" />
+  </picture>
 </a>
 
 </div>
@@ -25,9 +28,10 @@
 
 Der Deutsche Wetterdienst (DWD) veröffentlicht historische Messungen als einzelne Archive je Station. KlimaChart macht daraus eine Antwort, die jeder versteht: Ort eingeben und sehen, wie viel wärmer es dort geworden ist.
 
-- **Auf den ersten Blick:** Klimastreifen für Deutschland seit 1881 und die mittlere Erwärmung als eine Zahl
-- **Für den eigenen Ort:** eine Suche für Ort, Postleitzahl und Station, dazu die nächste Station am eigenen Standort
-- **In Klartext:** Vergleich mit 1961–1990, Klimastreifen und Rekordjahre zu jeder Station
+- **Zeitreise in 3D:** Deutschland als Relief aus Tausenden Säulen, die sich von 1881 bis heute heben, senken und verfärben. Wer mag, hört die Erwärmung auch
+- **Für den eigenen Ort:** Suche nach Ort, Postleitzahl oder Station, ein Klick ins Modell oder der eigene Standort
+- **Für das eigene Leben:** Geburtsjahr eingeben und sehen, wie viel davon man selbst erlebt hat
+- **In Klartext:** Vergleich mit 1961–1990, Klimastreifen, Rang und Rekordjahre zu jeder Station
 - **Im Detail:** Jahreswerte, Zehnjahresmittel und Niederschlag, auch als Tabelle und CSV
 - **Zum Weitergeben:** jede Station hat einen eigenen Link
 - **Für alle:** mit Tastatur und Screenreader bedienbar, automatisch nach WCAG 2.2 AA geprüft
@@ -35,9 +39,21 @@ Der Deutsche Wetterdienst (DWD) veröffentlicht historische Messungen als einzel
 <details>
 <summary><strong>Weitere Ansichten</strong></summary>
 
-|                                        Jahresverlauf                                         |                               Mobil                                |
-| :------------------------------------------------------------------------------------------: | :----------------------------------------------------------------: |
-| ![Verlauf von Temperatur und Niederschlag am Hohenpeißenberg](docs/assets/annual-series.png) | ![Mobile Ansicht von KlimaChart](docs/assets/dashboard-mobile.png) |
+**Startseite**
+
+![KlimaChart: Deutschland als leuchtendes Relief aus Säulen, darunter die Klimastreifen seit 1881](docs/assets/dashboard-overview.png)
+
+**1940, das kälteste Jahr der Reihe**
+
+![Deutschland im Jahr 1940: ein blaues, eingesunkenes Relief](docs/assets/journey-1940.png)
+
+**Station, Karte und Verlauf**
+
+![Stationskarte, Ergebnis für den Hohenpeißenberg und Temperaturverlauf seit 1781](docs/assets/station.png)
+
+**Auf dem Handy**
+
+<img src="docs/assets/dashboard-mobile.png" alt="Mobile Ansicht von KlimaChart" width="360" />
 
 </details>
 
@@ -84,7 +100,7 @@ Der Updater prüft und normalisiert die DWD-Daten und schreibt sie als statische
 
 | Bereich  | Technologie                                           |
 | -------- | ----------------------------------------------------- |
-| Frontend | TypeScript, Vite, Leaflet, Chart.js                   |
+| Frontend | TypeScript, Vite, WebGL 2, Leaflet, Chart.js          |
 | Updater  | Python, nur Standardbibliothek                        |
 | Betrieb  | Docker Compose, Nginx, GitHub Pages                   |
 | Qualität | ESLint, Prettier, Ruff, mypy, pytest, Playwright, axe |
@@ -115,8 +131,10 @@ Beide Container laufen ohne Root-Rechte und mit schreibgeschütztem Dateisystem,
 
 - **Klimadaten:** [Deutscher Wetterdienst, historische Jahreswerte (KL)](https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/annual/kl/historical/). KlimaChart wählt daraus Temperatur und Niederschlag aus und vereinheitlicht das Format. Es gelten die [Nutzungsbedingungen des DWD](https://opendata.dwd.de/climate_environment/CDC/Terms_of_use.pdf).
 - **Karte und Ortssuche:** [© OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), Ortssuche über [Nominatim](https://operations.osmfoundation.org/policies/nominatim/). Kartenbilder und eingegebene Orte ruft der Browser direkt dort ab. Der eigene Standort wird nur im Browser ausgewertet und nicht übertragen.
+- **Umriss Deutschlands:** [Natural Earth](https://www.naturalearthdata.com/), gemeinfrei.
+- **Schrift:** [Archivo](https://github.com/Omnibus-Type/Archivo), [SIL Open Font License](public/licenses/archivo.txt).
 - **Klimastreifen:** nach einer Idee von [Ed Hawkins](https://showyourstripes.info/), University of Reading.
 
 ## Lizenz
 
-Der Quellcode steht unter der [MIT-Lizenz](LICENSE). Sie gilt nicht für DWD-Daten, Kartenmaterial und eingebundene Bibliotheken, für die deren eigene Bedingungen gelten.
+Der Quellcode steht unter der [MIT-Lizenz](LICENSE). Sie gilt nicht für DWD-Daten, Kartenmaterial, Schrift und eingebundene Bibliotheken, für die deren eigene Bedingungen gelten.
