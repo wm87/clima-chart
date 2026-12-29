@@ -83,7 +83,7 @@ offenen Archive nach. Schlägt ein Update fehl, folgen weitere Versuche nach 1,
 GitHub Pages liefert nur statische Dateien aus. Der Workflow
 [`pages.yml`](../.github/workflows/pages.yml) führt deshalb den Updater selbst
 aus und veröffentlicht dessen Ergebnis zusammen mit der Anwendung. Er startet
-täglich um 09:37 Uhr UTC, auf Knopfdruck und nach jeder erfolgreichen CI auf
+täglich um 10:00 Uhr UTC, auf Knopfdruck und nach jeder erfolgreichen CI auf
 `main`.
 
 - Bereits geladene Archive liegen im Actions-Cache, sodass der Updater auch dort
